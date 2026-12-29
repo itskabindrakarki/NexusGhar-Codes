@@ -1,0 +1,85 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import dotenv from 'dotenv'
+import pg from 'pg'
+import { randomBytes } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+dotenv.config({ quiet: true })
+const url = process.env.TEST_DATABASE_URL
+if (
+  !url ||
+  !new URL(url).pathname.endsWith('_test') ||
+  process.env.NODE_ENV === 'production' ||
+  url === process.env.DATABASE_URL
+)
+  throw Error('A separate test database is required.')
+const sql = async (file) => readFile('database/migrations/' + file + '.sql', 'utf8')
+for (const full of [true, false])
+  test(
+    full
+      ? 'The original sample cohort is retired without losing other accounts or startups'
+      : 'An unrelated account with the same name and an incomplete set are untouched',
+    async () => {
+      const conn = new pg.Client({ connectionString: url })
+      await conn.connect()
+      try {
+        const schema = 'upgrade_' + randomBytes(10).toString('hex')
+        await conn.query('BEGIN')
+        await conn.query(`create schema ${schema}`)
+        await conn.query(`set local search_path to ${schema}`)
+        await conn.query(await sql('001_core'))
+        await conn.query(await sql('002_profile_photos'))
+        const create = async (email, role) => {
+          const result = await conn.query(
+            "insert into accounts(email,password_hash,verified_at) values($1,'test only',now()) returning id",
+            [email]
+          )
+          const { rows } = await conn.query(
+            "insert into profiles(account_id,name,role,status) values($1,'Mira Rai',$2,'approved') returning id",
+            [result.rows[0].id, role]
+          )
+          return rows[0].id
+        }
+        const owner = await create('myown@another.test', 'general')
+        const legacy = await create('mira@example.test', 'general')
+        if (full)
+          for (const slug of ['asha', 'anil', 'mentor', 'investor', 'admin']) {
+            await create(slug + '@example.test', ['asha', 'anil'].includes(slug) ? 'general' : slug)
+          }
+        for (const uid of [owner, legacy]) {
+          await conn.query(
+            `insert into startups(owner_id,name,category,city,summary,solution,stage,visibility,audience,showcase)
+ values($1,'Sajilo Fit','Agriculture','Pokhara','summary','details','Idea','public',array['general'],true)`,
+            [uid]
+          )
+          await conn.query("insert into posts(author_id,body,kind) values($1,'entry','Update')", [
+            uid,
+          ])
+        }
+        await conn.query(
+          "insert into sessions(id,profile_id,refresh_hash,expires_at) values(gen_random_uuid(),$1,'test',now()+interval '1 hour')",
+          [legacy]
+        )
+        await conn.query(await sql('003_real_accounts'))
+        const count = async (query) => (await conn.query(query)).rowCount
+        assert.equal(await count('select * from active_profiles'), full ? 1 : 2)
+        assert.equal(
+          await count('select * from startups where not archived and showcase'),
+          full ? 1 : 2
+        )
+        assert.equal(
+          await count('select * from posts p join directory d on d.id=p.author_id'),
+          full ? 1 : 2
+        )
+        assert.equal(await count('select * from sessions where revoked_at is null'), full ? 0 : 1)
+        assert.equal(
+          await count("select * from accounts where not suspended and email='myown@another.test'"),
+          1
+        )
+        assert.equal(await count('select * from posts'), 2)
+      } finally {
+        await conn.query('ROLLBACK')
+        await conn.end()
+      }
+    }
+  )

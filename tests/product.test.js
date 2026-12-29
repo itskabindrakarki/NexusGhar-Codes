@@ -1,0 +1,674 @@
+import { test, after } from 'node:test'
+import assert from 'node:assert/strict'
+import dotenv from 'dotenv'
+import request from 'supertest'
+import pg from 'pg'
+import fs from 'node:fs/promises'
+import { randomBytes } from 'node:crypto'
+dotenv.config({ quiet: true })
+const url = process.env.TEST_DATABASE_URL
+if (
+  !url ||
+  !new URL(url).pathname.endsWith('_test') ||
+  process.env.NODE_ENV === 'production' ||
+  url === process.env.DATABASE_URL
+)
+  throw Error('Use a separate TEST_DATABASE_URL whose database ends in _test.')
+const schema = 'suite_' + randomBytes(8).toString('hex')
+const master = new pg.Client({ connectionString: url })
+await master.connect()
+await master.query(`create schema ${schema}`)
+Object.assign(process.env, {
+  DATABASE_URL: url,
+  PGOPTIONS: `-c search_path=${schema}`,
+  NODE_ENV: 'test',
+  UPLOAD_DIR: '.local/' + schema,
+})
+const { pool, db } = await import('../server/db.js')
+after(async () => {
+  await pool.end()
+  await master.query(`drop schema ${schema} cascade`)
+  await master.end()
+  await fs.rm('.local/' + schema, { recursive: true, force: true })
+})
+const { app } = await import('../server/index.js')
+const { migrate } = await import('../database/migrate.js')
+await migrate()
+await migrate()
+const origin = process.env.APP_ORIGIN,
+  pass = 'Fictional-test-only-748'
+function user() {
+  const agent = request.agent(app)
+  const send = async (method, path, body, status = 200, photo = null) => {
+    let req = agent[method]('/api/v1' + path)
+      .set('Origin', origin)
+      .set('X-Nexus', '1')
+    if (send.token) req.set('Authorization', 'Bearer ' + send.token)
+    if (photo) req = req.field(body).attach('file', photo, 'test.png')
+    else if (body) req = req.send(body)
+    const res = await req
+    assert.equal(
+      res.status,
+      status,
+      `${method} ${path} returned ${res.status} ${res.body.error?.message || ''}`
+    )
+    if (res.body?.data?.token) {
+      send.token = res.body.data.token
+      send.cookie = res.headers['set-cookie'][0].split(';')[0]
+      send.id = res.body.data.profile
+    }
+    return res.body.data ?? res.body
+  }
+  return send
+}
+async function person(name, role = 'general') {
+  const u = user(),
+    email = name + '@example.test'
+  await u('post', '/auth/register', { name, email, role, password: pass })
+  const a = await db.one('select id from accounts where email=$1', [email])
+  const raw = await fs.readFile('.local/test-mail/' + a.id + '-verify.txt', 'utf8')
+  const token = raw.split('#')[1].split('\n')[0]
+  await u('post', '/auth/verify', { token })
+  await u('post', '/auth/verify', { token }, 400)
+  await u('post', '/auth/login', { email, role, password: pass })
+  return u
+}
+const project = {
+  name: 'Test Farm',
+  category: 'Agriculture',
+  city: 'Pokhara',
+  summary: 'Grower market',
+  solution: 'Secret prototype',
+  stage: 'Idea',
+  visibility: 'private',
+  audience: ['general', 'mentor', 'investor'],
+  funding: false,
+  goal: 0,
+  showcase: false,
+}
+test('New installations start empty and never create a default administrator', async () => {
+  for (const table of [
+    'accounts',
+    'profiles',
+    'startups',
+    'posts',
+    'openings',
+    'memberships',
+    'work',
+    'connections',
+    'messages',
+    'visits',
+  ]) {
+    assert.equal((await db.one(`select count(*)::int as n from ${table}`)).n, 0, table)
+  }
+  const visitor = user()
+  assert.deepEqual(await visitor('get', '/showcase'), [])
+  await visitor(
+    'post',
+    '/auth/register',
+    { name: 'Staff', email: 'admin@local.test', password: pass, role: 'admin' },
+    400
+  )
+  assert.equal((await db.one('select count(*)::int n from accounts')).n, 0)
+})
+test('A real registration waits for a one-use link and keeps one account on repeated submission', async () => {
+  const u = user(),
+    reg = { name: 'New Member', email: 'First@local.test', password: pass, role: 'general' }
+  const first = await u('post', '/auth/register', reg)
+  assert.equal(first.delivery, 'local')
+  assert.equal(first.token, undefined)
+  const { name, ...credentials } = reg
+  await u('post', '/auth/login', credentials, 403)
+  assert.deepEqual(await u('post', '/auth/register', reg), first)
+  const { id } = await db.one("select id from accounts where email='first@local.test'")
+  const mail = async () => fs.readFile(`.local/test-mail/${id}-verify.txt`, 'utf8')
+  const token = async () => (await mail()).split('#')[1].split('\n')[0]
+  const old = await token()
+  await u('post', '/auth/send-verify', { email: reg.email })
+  await u('post', '/auth/verify', { token: old }, 400)
+  const value = await token()
+  await u('post', '/auth/verify', { token: value })
+  await u('post', '/auth/login', credentials)
+  const me = await u('get', '/me')
+  assert.equal(me.profile.role, 'general')
+  assert.equal(me.roles.length, 1)
+  assert.deepEqual(await u('get', '/posts'), [])
+  assert.deepEqual(await u('get', '/people'), [])
+  assert.deepEqual(await u('get', '/startups'), [])
+  await u('get', '/admin', null, 403)
+})
+test('Verified email, CSRF, role separation, refresh replay and logout', async () => {
+  await request(app).post('/api/v1/auth/register').send({}).expect(403)
+  const p = await person('account')
+  const stale = p.token
+  await p('post', '/auth/roles', { role: 'admin' }, 400)
+  const second = await p('post', '/auth/roles', { role: 'mentor' })
+  await p('post', '/auth/switch', { profile: second.id })
+  await request(app)
+    .get('/api/v1/me')
+    .set('Authorization', 'Bearer ' + stale)
+    .expect(401)
+  await p('get', '/people', null, 403)
+  const old = p.cookie
+  await p('post', '/auth/refresh')
+  await request(app)
+    .post('/api/v1/auth/refresh')
+    .set('Cookie', old)
+    .set('Origin', origin)
+    .set('X-Nexus', '1')
+    .expect(401)
+  await p('get', '/me', null, 401)
+})
+test('Founder, teammate, mentor, investor and staff workflow', async () => {
+  const f = await person('farmer'),
+    d = await person('dev'),
+    m = await person('teacher', 'mentor'),
+    i = await person('angel', 'investor'),
+    a = await person('staff')
+  await db.rows("update profiles set role='admin' where id=$1", [a.id])
+  await f('get', '/admin', null, 403)
+  for (const u of [m, i, f]) {
+    await u('post', '/me/verification', { evidence: 'Fictional reference' })
+    await a('patch', '/admin/profiles/' + u.id, { status: 'approved', reason: 'Test only' })
+  }
+  const { id } = await f('post', '/startups', project),
+    s = '/startups/' + id
+  assert.equal((await user()('get', '/showcase')).length, 0)
+  assert.equal((await d('get', s)).solution, undefined)
+  await d('get', s + '/workspace', null, 403)
+  const { id: access } = await d('post', '/connections', {
+    kind: 'access',
+    startup: id,
+    note: 'Show me',
+  })
+  await f('patch', '/connections/' + access, { status: 'accepted' })
+  assert.equal((await d('get', s)).solution, project.solution)
+  await f('patch', '/connections/' + access, { status: 'closed' })
+  assert.equal((await d('get', s)).solution, undefined)
+  const milestones = []
+  await f('post', s + '/work', {
+    kind: 'validation',
+    title: 'Interviews',
+    body: '4 growers interviewed',
+    due: '2026-01-01',
+  })
+  for (let n = 0; n < 4; n++)
+    milestones.push(await f('post', s + '/work', { kind: 'milestone', title: 'Milestone ' + n }))
+  await f('patch', '/work/' + milestones[0].id, { state: 'done' })
+  assert.equal((await f('get', s + '/workspace')).progress.percent, 25)
+  const o = await f('post', s + '/openings', {
+    title: 'Developer',
+    kind: 'Team member',
+    pay: 'Equity only',
+    terms: '2% proposed',
+    description: 'Prototype',
+    hours: 10,
+    location: 'Remote',
+  })
+  assert.equal((await d('get', '/openings?interest=Agriculture')).length, 1)
+  const t = await d('post', '/connections', {
+    kind: 'application',
+    startup: id,
+    opening: o.id,
+    note: 'I can help',
+  })
+  await f('patch', '/connections/' + t.id, { status: 'accepted' })
+  assert((await d('get', s + '/workspace')).team.length === 2)
+  const c = await f('post', '/connections', {
+    kind: 'mentoring',
+    startup: id,
+    target: m.id,
+    note: 'Review pricing',
+  })
+  const mentor = '/connections/' + c.id
+  await m('post', mentor + '/messages', { body: 'Premature' }, 403)
+  await m('patch', mentor, { status: 'accepted' })
+  const task = await m('post', mentor + '/proposal', {
+    kind: 'task',
+    title: 'Pilot',
+    body: 'Try a pilot',
+  })
+  await f('patch', '/work/' + task.id, { state: 'open', assignee: d.id })
+  await d('patch', '/work/' + task.id, { state: 'done' })
+  await m('post', mentor + '/meetings', {
+    title: 'Feedback',
+    starts_at: new Date(Date.now() + 86400000).toISOString(),
+  })
+  const [booking] = await f('get', '/meetings')
+  await f('patch', '/meetings/' + booking.id, { status: 'confirmed' })
+  await f('patch', s, { ...project, funding: true, goal: 20000 })
+  const inv = await i('post', '/connections', {
+    kind: 'investment',
+    startup: id,
+    note: 'Interested',
+  })
+  const path = '/connections/' + inv.id
+  await f('patch', path, { status: 'accepted' })
+  await i('post', path + '/messages', { body: 'Ready to talk' })
+  assert.equal((await f('get', path + '/messages'))[0].body, 'Ready to talk')
+  await d('get', path + '/messages', null, 404)
+  await f('post', s + '/files', { name: 'bad' }, 400, Buffer.from('invalid'))
+  const doc = await f(
+    'post',
+    s + '/files',
+    { name: 'Slide' },
+    200,
+    await fs.readFile('client/public/img/nexusghar.png')
+  )
+  await i('get', '/files/' + doc.id, null, 404)
+  const g = await f('post', '/files/' + doc.id + '/grants', {
+    connection: inv.id,
+    purpose: 'Pilot review',
+    days: 3,
+  })
+  assert((await i('get', '/files/' + doc.id)).length > 10)
+  await f('delete', '/grants/' + g.id)
+  await i('get', '/files/' + doc.id, null, 404)
+  await i('post', path + '/deal', { amount: 100 })
+  assert.equal((await f('post', path + '/deal', { amount: 100 })).state, 'under_review')
+  await a('patch', '/admin/deals/' + inv.id, { state: 'confirmed' })
+  await f('patch', mentor, { status: 'completed' })
+  await f('post', mentor + '/review', { stars: 5, note: 'Great' })
+  assert.equal((await f('get', '/people/' + m.id)).reviews.length, 1)
+  for (const endpoint of [
+    '/startups',
+    '/people',
+    '/connections',
+    '/saved',
+    '/views',
+    '/notifications',
+    '/todos',
+    '/posts',
+    '/me',
+  ])
+    await f('get', endpoint)
+  assert.equal((await a('get', '/admin')).deals[0].state, 'confirmed')
+})
+test('Privacy, social actions, independent plans and quota boundaries', async () => {
+  const p = await person('designer'),
+    f = await person('viewer')
+  const results = await Promise.all(
+    [0, 1, 2].map(async (n) =>
+      request(app)
+        .post('/api/v1/startups')
+        .set('X-Nexus', '1')
+        .set('Origin', origin)
+        .set('Authorization', 'Bearer ' + p.token)
+        .send({ ...project, visibility: 'invite', name: 'Private ' + n })
+    )
+  )
+  assert.equal(results.filter((r) => r.status === 200).length, 2)
+  const s = results.find((r) => r.status === 200).body.data.id
+  await f('get', '/startups/' + s, null, 404)
+  const post = await p('post', '/posts', { body: 'A thought', kind: 'Idea' })
+  const path = '/posts/' + post.id
+  await f('post', path + '/like', { on: true })
+  await f('post', path + '/like', { on: true })
+  await f('post', path + '/comments', { body: 'Good morning' })
+  assert.equal((await p('get', '/posts'))[0].likes, 1)
+  assert.equal((await p('get', path + '/comments')).length, 1)
+  await f('delete', path, null, 404)
+  await p('delete', path)
+  assert.equal((await p('get', '/me')).profile.plan, 'free')
+})
+test('Credentials, profile photo permissions and Nepal-day view deduplication', async () => {
+  const f = await person('credentials'),
+    viewer = await person('visit'),
+    m = await person('pending', 'mentor')
+  const item = {
+    title: 'Distributed systems',
+    org: 'Training lab',
+    year: 2024,
+    url: 'https://example.org/credential',
+    description: 'Workshop',
+  }
+  const edit = {
+    name: 'Profile tester',
+    skills: ['TypeScript'],
+    interests: ['Education'],
+    hours: 6,
+    available: true,
+    certificates: [item],
+    achievements: [],
+  }
+  await f('patch', '/me', { ...edit, plan: 'team' }, 400)
+  await f('patch', '/me', edit)
+  const path = '/people/' + f.id
+  const profile = await viewer('get', path)
+  assert.deepEqual(profile.certificates, [item])
+  assert.equal(profile.email, undefined)
+  await f('post', '/me/photo', {}, 200, await fs.readFile('client/public/img/nexusghar.png'))
+  await m('get', path + '/photo', null, 403)
+  const other = await viewer('get', path)
+  assert.equal(other.has_avatar, true)
+  assert.equal(other.avatar_key, undefined)
+  assert((await viewer('get', path + '/photo')).length > 0)
+  await f('delete', '/me/photo')
+  await viewer('get', path + '/photo', null, 404)
+  for (const u of [viewer, f, viewer]) await u('post', '/visits', { kind: 'profile', target: f.id })
+  assert.equal((await f('get', '/views'))[0].views, 1)
+})
+test('An invitation requires an existing startup role. Removal ends teammate access.', async () => {
+  const f = await person('maker'),
+    d = await person('applicant')
+  const { id } = await f('post', '/startups', project),
+    base = '/startups/' + id
+  const invite = { startup: id, kind: 'invitation', note: 'Can you help?', target: d.id }
+  await f('post', '/connections', invite, 403)
+  const role = await f('post', base + '/openings', {
+    title: 'Engineer',
+    kind: 'Project contributor',
+    pay: 'Pay + equity',
+    terms: 'NPR 20,000 and 1%',
+    description: 'Prototype',
+    hours: 10,
+    location: 'Remote',
+  })
+  const c = await f('post', '/connections', { ...invite, opening: role.id })
+  await d('patch', '/connections/' + c.id, { status: 'accepted' })
+  await d('get', base + '/workspace')
+  await d('post', base + '/archive', { archived: true }, 404)
+  await f('delete', base + '/team/' + d.id)
+  await d('get', base + '/workspace', null, 403)
+  assert.equal((await d('get', base)).solution, undefined)
+  await f('post', base + '/archive', { archived: true })
+  await d('get', base, null, 404)
+})
+test('Password recovery is single-use and revokes active sessions', async () => {
+  const p = await person('recover'),
+    email = 'recover@example.test'
+  await p('post', '/auth/send-reset', { email })
+  const id = (await db.one('select id from accounts where email=$1', [email])).id
+  const mail = await fs.readFile('.local/test-mail/' + id + '-reset.txt', 'utf8')
+  const data = { token: mail.split('#')[1].split('\n')[0], password: pass + 'b' }
+  await user()('post', '/auth/reset', data)
+  await user()('post', '/auth/reset', data, 400)
+  await p('get', '/me', null, 401)
+  await user()('post', '/auth/login', { email, password: pass, role: 'general' }, 401)
+  const renewed = user()
+  await renewed('post', '/auth/login', { email, password: data.password, role: 'general' })
+  await renewed('post', '/auth/logout-all')
+  await renewed('get', '/me', null, 401)
+})
+test('Approved mentors and investors have read-only discovery with the startup audience rules', async () => {
+  const owner = await person('roleowner'),
+    m = await person('rolementor', 'mentor'),
+    i = await person('roleinvestor', 'investor')
+  await m('get', '/openings', null, 403)
+  await i('get', '/openings', null, 403)
+  await db.rows("update profiles set status='approved' where id=any($1::int[])", [
+    [owner.id, m.id, i.id],
+  ])
+  const startup = await owner('post', '/startups', { ...project, funding: true, goal: 50000 })
+  const url = '/startups/' + startup.id + '/openings'
+  const spec = {
+    title: 'Research assistant',
+    kind: 'Team member',
+    pay: 'Paid',
+    terms: 'NPR 40,000',
+    description: 'Research',
+    hours: 12,
+    location: 'Kathmandu',
+  }
+  const opening = await owner('post', url, spec)
+  const list = '/openings?one=' + opening.id
+  for (const specialist of [m, i]) {
+    assert.equal((await specialist('get', list))[0].title, spec.title)
+    await specialist('post', '/startups', project, 403)
+    await specialist('post', url, spec, 403)
+    await specialist(
+      'post',
+      '/connections',
+      { kind: 'application', startup: startup.id, opening: opening.id, note: 'Testing' },
+      403
+    )
+    await specialist('patch', '/openings/' + opening.id, { open: false }, 403)
+  }
+  await owner('patch', '/startups/' + startup.id, { ...project, audience: ['general'] })
+  for (const specialist of [m, i]) assert.deepEqual(await specialist('get', list), [])
+})
+test('All three roles keep independent details and portraits. Only shared fields can be seen by other members.', async () => {
+  const owner = await person('writer'),
+    viewer = await person('reader')
+  const img = await fs.readFile('client/public/img/nexusghar.png')
+  const general = {
+    name: 'Designer',
+    skills: ['Research'],
+    interests: ['Agriculture'],
+    hours: 14,
+    available: true,
+    certificates: [],
+    achievements: [],
+  }
+  const details = {
+    role: 'general',
+    organization: 'Design Lab',
+    languages: ['Nepali', 'English'],
+    website: 'https://example.org/design',
+    linkedin: 'https://www.linkedin.com/in/designer',
+    experience: 4,
+    education: 'Kathmandu',
+    workMode: 'Hybrid',
+    lookingFor: ['Co-founder', 'Paid work'],
+  }
+  for (const bad of [
+    { ...details, role: 'investor' },
+    { role: 'mentor' },
+    { ...details, account_id: 4 },
+    { ...details, website: 'javascript:alert(1)' },
+    { ...details, linkedin: 'https://not-linkedin.invalid/test' },
+    { ...details, linkedin: 'invalid' },
+  ])
+    await owner('patch', '/me', { ...general, details: bad }, 400)
+  await owner('patch', '/me', { ...general, details })
+  await owner('post', '/me/photo', {}, 200, img)
+  await owner('patch', '/me', {
+    ...general,
+    achievements: [{ title: 'Joined', org: 'Lab', year: 2025 }],
+  })
+  await owner('post', '/me/verification', { evidence: 'Private verification reference' })
+  const profile = await viewer('get', '/people/' + owner.id)
+  assert.deepEqual(profile.details, details)
+  for (const k of ['email', 'evidence', 'review_note', 'avatar_key', 'account_id', 'status'])
+    assert.equal(profile[k], undefined)
+  assert.equal(profile.has_avatar, true)
+  await viewer('post', '/people/' + owner.id + '/follow', { on: true })
+  assert.equal((await viewer('get', '/people/' + owner.id)).followers, 1)
+  assert.equal((await owner('get', '/people/' + viewer.id)).following_count, 1)
+  for (const role of ['mentor', 'investor']) {
+    await owner('post', '/auth/roles', { role })
+    const profile = (await owner('get', '/me')).roles.find((p) => p.role === role).id
+    await owner('post', '/auth/switch', { profile })
+    assert.deepEqual((await owner('get', '/me')).profile.details, {})
+    assert.equal((await owner('get', '/me')).profile.has_avatar, false)
+    const roleFields =
+      role === 'mentor'
+        ? { role, sessionMode: 'Online', duration: '45 minutes', stages: ['Prototype'] }
+        : {
+            role,
+            stages: ['Market Launch'],
+            investorType: 'Angel investor',
+            ticketMin: 10000,
+            ticketMax: 300000,
+          }
+    if (role === 'investor')
+      await owner('patch', '/me', { ...general, details: { ...roleFields, ticketMax: 1 } }, 400)
+    await owner('patch', '/me', { ...general, details: roleFields })
+    await owner('post', '/me/photo', {}, 200, img)
+    await viewer('get', '/people/' + profile, null, 404)
+    await viewer('get', '/people/' + profile + '/photo', null, 404)
+    await db.rows("update profiles set status='approved' where id=$1", [profile])
+    const person = await viewer('get', '/people/' + profile)
+    for (const k of Object.keys(roleFields)) assert.deepEqual(person.details[k], roleFields[k])
+    assert.ok((await viewer('get', '/people/' + profile + '/photo')).length)
+    await owner('delete', '/me/photo')
+    assert.equal((await owner('get', '/me')).profile.has_avatar, false)
+  }
+  assert.deepEqual((await viewer('get', '/people/' + profile.id)).details, details)
+  assert.ok((await viewer('get', '/people/' + profile.id + '/photo')).length)
+})
+test('Profiles filter ideas and photos before pagination and keep hidden posts hidden', async () => {
+  const p = await person('creator'),
+    reader = await person('observer')
+  const add = await p(
+    'post',
+    '/posts',
+    { kind: 'Idea', body: 'Earlier idea' },
+    200,
+    await fs.readFile('client/public/img/nexusghar.png')
+  )
+  await db.rows(
+    "insert into posts (author_id,kind,body) select $1,'Update','Recent' from generate_series(1,45)",
+    [p.id]
+  )
+  const prefix = '/posts?author=' + p.id
+  assert.equal((await reader('get', prefix)).length, 40)
+  for (const section of ['ideas', 'photos'])
+    assert.deepEqual(
+      (await reader('get', prefix + '&section=' + section)).map((x) => x.id),
+      [add.id]
+    )
+  await db.rows('update posts set hidden=true where id=$1', [add.id])
+  for (const section of ['ideas', 'photos'])
+    assert.deepEqual(await reader('get', prefix + '&section=' + section), [])
+  await reader('get', prefix + '&section=unlisted', null, 400)
+})
+test('Startup highlights are explicit, public, limited to three and rechecked for each audience', async () => {
+  const founder = await person('curationfounder'),
+    mentor = await person('curationmentor', 'mentor'),
+    investor = await person('curationinvestor', 'investor'),
+    visitor = await person('visitor')
+  await db.rows("update profiles set status='approved' where id=any($1::int[])", [
+    [founder.id, mentor.id, investor.id],
+  ])
+  const eligible = { ...project, visibility: 'public', funding: true, goal: 34000 }
+  const add = async (i, props) =>
+    (await founder('post', '/startups', { ...eligible, name: 'Project ' + i, ...props })).id
+  const first = await add(1),
+    second = await add(2),
+    third = await add(3),
+    fourth = await add(4)
+  const secret = await add(5, { visibility: 'private' }),
+    restricted = await add(6, { audience: ['mentor', 'investor'] })
+  const picks = (u, p) => u('get', '/startups?featuredBy=' + p.id)
+  const feature = (u, startup, on = true, status = 200) =>
+    u('post', '/me/featured', { startup, on }, status)
+  await feature(founder, first, true, 403)
+  for (const p of [investor, mentor]) {
+    assert.deepEqual(await picks(visitor, p), [])
+    await feature(p, secret, true, 404)
+    for (const sid of [first, second, restricted]) await feature(p, sid)
+    await feature(p, third, true, 409)
+    assert.equal((await picks(visitor, p)).length, 2)
+    assert.equal((await picks(p, p)).length, 3)
+    await feature(p, first, false)
+    await feature(p, fourth)
+    assert.equal((await picks(visitor, p)).length, 2)
+  }
+  await founder('patch', '/startups/' + fourth, { ...eligible, visibility: 'private' })
+  for (const p of [investor, mentor])
+    assert.deepEqual(
+      (await picks(visitor, p)).map((r) => r.id),
+      [second]
+    )
+  await founder('patch', '/startups/' + second, { ...eligible, funding: false, goal: 0 })
+  assert.deepEqual(await picks(visitor, investor), [])
+  assert.equal((await picks(visitor, mentor)).length, 1)
+  await founder('post', '/startups/' + second + '/archive', { archived: true })
+  assert.deepEqual(await picks(visitor, mentor), [])
+})
+test('Traffic counts distinct visitors by Nepal day and never returns private identities', async () => {
+  const f = await person('trafficowner'),
+    a = await person('traffica'),
+    b = await person('trafficb')
+  const { id } = await f('post', '/startups', project)
+  for (const v of [a, a, b, f]) await v('post', '/visits', { kind: 'startup', target: id })
+  await db.rows(
+    `insert into visits(viewer,kind,target,day) select $1,'startup',$2,(now() at time zone 'Asia/Kathmandu')::date-n from unnest(array[2,8,30]) n`,
+    [a.id, id]
+  )
+  const old = await person('trafficold')
+  await db.rows(
+    `insert into visits(viewer,kind,target,day) values($1,'startup',$2,(now() at time zone 'Asia/Kathmandu')::date-9)`,
+    [old.id, id]
+  )
+  const stats = await f('get', '/views/summary')
+  assert.deepEqual(stats.visitors, [{ kind: 'startup', target: id, monthly: 3, weekly: 2 }])
+  assert.deepEqual(
+    stats.rows.map((v) => v.views),
+    [2, 1, 1, 1]
+  )
+  assert.equal(stats.rows[0].day, stats.today)
+  assert.deepEqual(Object.keys(stats.rows[0]).sort(), [
+    'day',
+    'kind',
+    'target',
+    'viewer_role',
+    'views',
+  ])
+  assert.deepEqual((await b('get', '/views/summary')).rows, [])
+})
+test('Personal workspace, assignee transitions and resource notes are scoped to current teams', async () => {
+  const f = await person('boardowner'),
+    m = await person('boardmember'),
+    b = await person('boardvisitor')
+  const { id } = await f('post', '/startups', project),
+    base = '/startups/' + id
+  await db.rows("insert into memberships(startup_id,profile_id,title) values($1,$2,'Engineer')", [
+    id,
+    m.id,
+  ])
+  const { id: task } = await f('post', base + '/work', {
+    kind: 'task',
+    title: 'Team check-in',
+    assignee: m.id,
+  })
+  const w = '/work/' + task
+  await f('post', base + '/work', { kind: 'resource', title: 'Brief', body: 'Only for this team' })
+  assert.equal((await f('get', '/my-work')).tasks.length, 0)
+  assert.equal((await m('get', '/my-work')).tasks[0].name, project.name)
+  assert.deepEqual(await b('get', '/my-work'), { teams: [], tasks: [] })
+  await b('get', base + '/workspace', null, 403)
+  await m('patch', w, { state: 'in_progress', title: 'Unauthorized edit' }, 403)
+  await m('patch', w, { state: 'archived' }, 403)
+  for (const state of ['in_progress', 'done', 'open']) {
+    await m('patch', w, { state })
+    assert.equal((await m('get', '/my-work')).tasks[0].state, state)
+  }
+  await f('delete', base + '/team/' + m.id)
+  assert.deepEqual(await m('get', '/my-work'), { teams: [], tasks: [] })
+  await m('patch', w, { state: 'done' }, 403)
+})
+test('Account growth counts verified members once even if they add a specialist profile', async () => {
+  const a = await person('statsadmin')
+  await db.rows("update profiles set role='admin' where id=$1", [a.id])
+  const total = async () => {
+    const r = await a('get', '/admin')
+    const count = r.registrations.reduce((acc, x) => acc + x.total, 0)
+    assert.equal(+r.counts.accounts, count)
+    return count
+  }
+  const before = await total(),
+    member = await person('multirole')
+  await member('post', '/auth/roles', { role: 'mentor' })
+  assert.equal(await total(), before + 1)
+  await member('get', '/admin', null, 403)
+})
+
+test('Private draft is isolated, rejects stale edits and clears on publication', async () => {
+  const owner = await person('draftowner'),
+    other = await person('draftother')
+  const { version } = await owner('post', '/my-draft', { draft: project, version: 0 })
+  assert.equal((await other('get', '/my-draft')).version, 0)
+  assert.equal((await owner('get', '/my-draft')).draft.solution, project.solution)
+  assert.deepEqual(await owner('get', '/startups?mine=yes'), [])
+  await owner('post', '/my-draft', { draft: project, version: 0 }, 409)
+  const newer = await owner('post', '/my-draft', { draft: project, version })
+  await owner('post', '/startups', { ...project, draftVersion: version }, 409)
+  assert.deepEqual(await owner('get', '/startups?mine=yes'), [])
+  await owner('post', '/startups', { ...project, draftVersion: newer.version })
+  assert.equal((await owner('get', '/my-draft')).version, 0)
+  const next = await owner('post', '/my-draft', { draft: project, version: 0 })
+  await owner('delete', '/my-draft', { version }, 409)
+  assert.equal((await owner('get', '/my-draft')).version, next.version)
+})

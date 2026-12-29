@@ -1,0 +1,97 @@
+# NexusGhar product guide
+
+## What the pilot should prove
+
+A founder in Nepal can turn an idea or an operating business into a clear request, find the right person and agree on a next step. The first measure is the proportion of new ventures that have an accepted mentor or investor conversation and a reply within seven days. Track teammate joins and milestone completion separately. The Views screen measures attention only.
+
+## Account model
+
+| Account | First page | What the account can do |
+| --- | --- | --- |
+| Visitor | Homepage | Explore up to six public summaries chosen by the owners, see how the service works, register or sign in. |
+| General user | Community after email verification | Show skills, discover startup roles, join teams, found startups, run a workspace, request mentoring and apply for founder review. |
+| Mentor | Review status until approved, then Community | Publish, discuss, receive requests, suggest tasks or milestones and propose meetings. Completed mentoring can be rated. |
+| Investor | Review status until approved, then Community | Discover eligible fundraising startups, introduce yourself, communicate after acceptance and open specifically shared files. |
+| Administrator | Admin console | Review credentials, moderate reported posts, resolve matching funding reports and inspect recent activity. Staff accounts are created by an operator. |
+
+The general account covers founders, co-founders and team members. Ownership or membership belongs to each startup. A developer can own one startup and be a contributor to another. A separate role profile on the same email has its own messages, review and dashboard. Open **Switch account** to add or select a profile. Sign out to use another email. Use separate browser profiles for simultaneous sign-ins.
+
+The staff approval badge denotes an internal review. Skills, certificates, achievements, experience and equity offers are participant statements. Verification uses text evidence and public references. Do not collect national identity documents or bank information here.
+
+## Top navigation and personal tools
+
+| Area | General user | Approved mentor | Approved investor |
+| --- | --- | --- | --- |
+| Overview | Community, Dashboard, Views | Community, Dashboard, Views | Community, Dashboard, Views |
+| Top bar | Startups, Opportunities, Mentors, Investors | Same four destinations | Same four destinations |
+| Personal | Messages, Requests, My schedule, Saved items | Messages, Mentoring requests, My schedule, Saved items | Messages, Deal pipeline, My schedule, Saved items |
+| Startup tools | Workspace, My startups, Find members | Hidden | Hidden |
+| Create startup | Available in header | Hidden and blocked by the server | Hidden and blocked by the server |
+
+The four discovery links stay across the top. Overview, Personal, Startup tools and team shortcuts appear on the left. On smaller screens, the menu button opens the left panel. Mentors and investors can view and bookmark eligible openings. Only general users can apply, invite, post a role or create a venture. Startup visibility, specialist approval and fundraising requirements continue to apply.
+
+## What works in this release
+
+- **Community** supports posts, photos, questions, stories, milestones, ideas, comments, likes, following, copyable links, saved items, deletion and reports. A post link still requires an eligible login. Posting a story uses the community composer.
+- **Profiles** put a portrait, professional title, location and follow counts above Overview, Ideas, Posts, Startups and Photos. Owners can manage a role-specific photo, professional information, skills, languages, links, achievements and certificates. General users can list their education and work preferences. Mentors can describe support, session formats and stages. Investors can describe their focus, investor type and optional NPR range. A separate shield opens private verification.
+- **Featured startups** are voluntary selections on approved mentor and investor profiles. Each profile can highlight up to three public ventures within its audience. The viewer must also have access. These selections do not imply a deal, funding or a mentorship. The general profile retains the owner's startup list and management links.
+- **Discovery** includes startups, member profiles, mentors, investors and opportunities. Set **Filters → Interests → My interests** for roles matching a profile. In Find members, choose My interests, a specific industry or all interests. Eligibility and explicit filters determine results.
+- **Dashboards** show role-specific actions. Views groups profile and startup traffic by viewer role over the last 7 or 30 Nepal calendar days. Visitor names stay private. Repeat visits by the same profile to the same page on the same local day count once. Own-account visits are excluded.
+- **Create startup** guides general users through Basics, Goals and Visibility. A new startup can be saved as a single private draft. Publishing it removes the saved draft in the same transaction.
+- **Workspace** lists assignments across current teams. Open a startup to see its task board, milestones, resources, updates and team. Task changes also appear in My schedule. Record customer findings, assign tasks, add updates, manage team membership, track milestones and stage changes, handle mentor proposals and share a printable Progress Passport. Work is isolated by startup.
+- **Messages and schedule** support accepted conversations, unread status, in-app notifications, personal to-dos and proposed 30-minute meetings. Enter Nepal time. Confirmed meetings are checked for overlap between participant profiles. Paste a meeting link to use an external call service.
+- **Admin** shows account growth over 7 or 30 days and the distribution of verified member accounts by their first role. The staff team can approve, reject or revoke reviews, dismiss reports, hide reported posts and act on funding reports. Approval issued by staff lasts 365 days. Create individual staff logins for accountability.
+
+## Publishing rules
+
+| Visibility | What outsiders see | What is required to see the solution |
+| --- | --- | --- |
+| Public | Selected eligible member audiences see the listing. Visitors only see the summary if the founder explicitly selects the homepage option. | Eligible members can see the solution. |
+| Private | Selected eligible members see the summary. | The owner can approve a specific solution access request. Active teammates can also see it. |
+| Invite only | Hidden from discovery. A direct request such as a mentoring request can let its recipient preview the summary. | Owner, active team or an approved solution request. Public recruitment and fundraising are disabled. |
+
+A startup can be at Idea, Research and Validation, Prototype, MVP Development, Market Launch or Growth. Stage is the founder's choice. Progress is the rounded percentage of active milestones marked done. With no milestones, the UI prompts for a first milestone. Tasks, feedback and interviews do not change the percentage.
+
+Changing visibility or narrowing audiences closes active requests and connections and revokes file grants. Changing the confidential solution or disabling fundraising closes investment and solution access connections and revokes grants. Team membership is separate. Remove an existing teammate in Workspace → Team to end their team access. Archiving stops discovery, deactivates fundraising and sharing, and keeps records. Restoring does not reopen the old permissions.
+
+## Requests and Messages
+
+| Request | Who starts it | What acceptance does |
+| --- | --- | --- |
+| Role application | A general member applies to one open role | Adds that user to the venture, fills the opening and allows messaging. |
+| Team invitation | A founder selects an existing opening and a member | The recipient joins the team and can use the workspace. |
+| Mentoring | A founder asks a mentor for help with a specific startup | Opens a conversation. Mentor suggestions go to the founder for approval. |
+| Investor introduction | Approved founder or approved investor | Opens a conversation about an active fundraising startup. Files require separate grants. |
+| Solution access | A member requests a hidden solution | Reveals that solution. It does not create membership or a chat. |
+
+Applications can be shortlisted. Requests can be declined or withdrawn. A like is only a social reaction. The **Requests** page separates incoming and outgoing records, and the **Messages** page contains accepted conversations. Closing a team conversation alone leaves membership in place.
+
+The startup owner must choose a listed venture open to general users before posting a role. Idea-stage and launched ventures can recruit. Set the type to Co-founder, Team member, Employee or Project contributor and state the hours, terms and work location. Paid, Equity only and Pay + equity are available. The platform records terms and introductions. It does not issue equity, run payroll or execute employment agreements.
+
+## Founder-to-investor walkthrough
+
+1. Create and verify your general account. Open the profile, submit public evidence and have a staff user review it.
+2. Open a startup, edit it and select the investor audience, an NPR target and fundraising. Save.
+3. In a second browser, sign in with a separately registered and approved investor account. Discover the startup and send an introduction. The founder accepts under Requests. Both can now use Messages.
+4. The owner opens Workspace → Files, uploads a single JPEG, PNG or WebP slide and grants access to this connection with a purpose and an expiry of 1–90 days. Check the investor's Shared files. Revoke the grant and try a fresh request. Previously saved copies cannot be recalled.
+5. After an actual external transaction, each party may enter an amount in whole NPR under Report funding. A single report remains reported. Different values produce a mismatch. Equal amounts go to manual review. Staff can confirm or reject the report. A confirmation records an administrative decision based on the reports. No bank or payment provider verifies the transfer.
+
+## Limits chosen for the pilot
+
+| General user action | Email verified | Staff approved |
+| --- | ---: | ---: |
+| Active startups owned | 2 | 10 |
+| Mentoring requests per rolling seven days | 2 | 5 |
+| Founder investment introductions per rolling seven days | 0 | 5 |
+| Applications per rolling day | 3 | 15 |
+| Invitations per rolling day | 3 | 15 |
+
+These values live in `server/access.js`. Related profiles cannot use separate roles to contact themselves. Existing owners and current or recent members of a startup cannot act as its independent mentor or investor. The current cooling-off period is 180 days after leaving a team.
+
+## Next release decisions
+
+1. **Private pilot.** Recruit a small invited set of Nepal-based founders and mentors. Have them try creating a startup, finding help and agreeing on a meeting without coaching. Observe where they hesitate. Record time to first reply and whether the meeting happened.
+2. **Trust and operations.** Add staff MFA, user blocking and appeal flows, abuse limits per account, retention and account deletion workflows, full administrative pagination and an auditable external verification process. Agree on privacy, funding and employment terms with qualified local advisers before opening registration publicly.
+3. **Files and communication.** Add scanned PDF support and private object storage, a delivery queue with retries, larger message history and optional real-time delivery. Add native video only if external meeting links prove insufficient.
+4. **Later features.** A separate editorial success-story library, staff-run cohorts and events, external calendars, native payments, remembered multi-email sessions, advanced recommendations and full Nepali localization remain future work.
+5. **Subscriptions.** All current accounts start on the free plan. The database separates `accounts.plan` from profile role and approval. No checkout or billing provider is active. Add subscription, entitlement and payment-event records, signed idempotent webhooks, cancellation handling and receipts before enabling paid plans. Keep safety checks, basic discovery and ordinary connections free. Test demand for expanded team seats, reporting or booked expert sessions before charging. Mentor payouts need their own reconciliation and dispute process.

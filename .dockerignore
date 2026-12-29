@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!server/
+!server/**
+!scripts/
+!scripts/**
+!database/
+!database/**
+!client/
+!client/**
+client/dist/
+client/node_modules/
+**/.env*
+**/*.log
