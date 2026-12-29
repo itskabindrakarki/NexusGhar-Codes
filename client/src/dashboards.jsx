@@ -13,6 +13,7 @@ import {
   Clock,
   SquareCheckBig,
   Bookmark,
+  Star,
   ChartColumn,
   Compass,
   Rocket,
@@ -447,6 +448,7 @@ function FounderDashboard({ traffic, meetings }) {
 function AdvisorDashboard({ meetings, completed }) {
   const { me, connections } = useApp(),
     mentor = me.role === 'mentor',
+    feedback = useData(mentor ? '/people/' + me.id : null),
     watch = useData(mentor ? null : '/startups?watch=yes&limit=100')
   const [edit, show] = useState(false)
   const kind = mentor ? 'mentoring' : 'investment',
@@ -483,6 +485,35 @@ function AdvisorDashboard({ meetings, completed }) {
               ]
         }
       />
+      {mentor && (
+        <Link className="card pad ratingPanel" to="/profile?tab=overview#mentor-reviews">
+          <div>
+            <b>Mentor rating</b>
+            <span>
+              {feedback.data?.review_count ? feedback.data.rating + ' / 5' : 'No ratings yet'}
+            </span>
+          </div>
+          <div className="mentorStars">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Star
+                key={n}
+                fill={n <= Math.round(Number(feedback.data?.rating)) ? 'currentColor' : 'none'}
+              />
+            ))}
+          </div>
+          <div>
+            {feedback.data?.review_count > 0 ? (
+              <>
+                <b>{plural(feedback.data.review_count, 'rating')}</b>
+                <small>{feedback.data.reviews[0]?.note || 'See all feedback'}</small>
+              </>
+            ) : (
+              <small>Member feedback will appear here.</small>
+            )}
+          </div>
+          <b className="accent">View profile →</b>
+        </Link>
+      )}
       <div className="portalGrid">
         <div className="stack">
           <ConnectionsPanel

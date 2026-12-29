@@ -44,8 +44,11 @@ function user() {
       .set('Origin', origin)
       .set('X-Nexus', '1')
     if (send.token) req.set('Authorization', 'Bearer ' + send.token)
-    if (photo) req = req.field(body).attach('file', photo, 'test.png')
-    else if (body) req = req.send(body)
+    if (photo) {
+      req = req.field(body)
+      for (const [key, buffer] of Object.entries(Buffer.isBuffer(photo) ? { file: photo } : photo))
+        req = req.attach(key, buffer, 'test.png')
+    } else if (body) req = req.send(body)
     const res = await req
     assert.equal(
       res.status,
@@ -140,15 +143,9 @@ test('A real registration waits for a one-use link and keeps one account on repe
 test('Verified email, CSRF, role separation, refresh replay and logout', async () => {
   await request(app).post('/api/v1/auth/register').send({}).expect(403)
   const p = await person('account')
-  const stale = p.token
-  await p('post', '/auth/roles', { role: 'admin' }, 400)
-  const second = await p('post', '/auth/roles', { role: 'mentor' })
-  await p('post', '/auth/switch', { profile: second.id })
-  await request(app)
-    .get('/api/v1/me')
-    .set('Authorization', 'Bearer ' + stale)
-    .expect(401)
-  await p('get', '/people', null, 403)
+  await p('post', '/auth/roles', { role: 'mentor' }, 404)
+  await p('post', '/auth/switch', { profile: p.id }, 404)
+  assert.equal((await p('get', '/me')).roles.length, 1)
   const old = p.cookie
   await p('post', '/auth/refresh')
   await request(app)
@@ -167,8 +164,12 @@ test('Founder, teammate, mentor, investor and staff workflow', async () => {
     a = await person('staff')
   await db.rows("update profiles set role='admin' where id=$1", [a.id])
   await f('get', '/admin', null, 403)
+  const image = await fs.readFile('client/public/img/nexusghar.png')
   for (const u of [m, i, f]) {
-    await u('post', '/me/verification', { evidence: 'Fictional reference' })
+    await u('post', '/me/verification', { evidence: 'Fictional reference' }, 200, {
+      portrait: image,
+      passport: image,
+    })
     await a('patch', '/admin/profiles/' + u.id, { status: 'approved', reason: 'Test only' })
   }
   const { id } = await f('post', '/startups', project),
@@ -246,6 +247,12 @@ test('Founder, teammate, mentor, investor and staff workflow', async () => {
   await f('patch', path, { status: 'accepted' })
   await i('post', path + '/messages', { body: 'Ready to talk' })
   assert.equal((await f('get', path + '/messages'))[0].body, 'Ready to talk')
+  const projectThread = await f('get', '/inbox/thread/' + inv.id)
+  assert.equal(projectThread.other_id, i.id)
+  assert.equal(projectThread.owner_id, f.id)
+  const projectInbox = await f('get', '/inbox?filter=projects&role=investor')
+  assert.equal(projectInbox.threads[0].preview, 'Ready to talk')
+  await d('get', '/inbox/thread/' + inv.id, null, 404)
   await d('get', path + '/messages', null, 404)
   await f('post', s + '/files', { name: 'bad' }, 400, Buffer.from('invalid'))
   const doc = await f(
@@ -466,7 +473,10 @@ test('All three roles keep independent details and portraits. Only shared fields
     ...general,
     achievements: [{ title: 'Joined', org: 'Lab', year: 2025 }],
   })
-  await owner('post', '/me/verification', { evidence: 'Private verification reference' })
+  await owner('post', '/me/verification', { evidence: 'Private verification reference' }, 200, {
+    portrait: img,
+    license: img,
+  })
   const profile = await viewer('get', '/people/' + owner.id)
   assert.deepEqual(profile.details, details)
   for (const k of ['email', 'evidence', 'review_note', 'avatar_key', 'account_id', 'status'])
@@ -476,9 +486,8 @@ test('All three roles keep independent details and portraits. Only shared fields
   assert.equal((await viewer('get', '/people/' + owner.id)).followers, 1)
   assert.equal((await owner('get', '/people/' + viewer.id)).following_count, 1)
   for (const role of ['mentor', 'investor']) {
-    await owner('post', '/auth/roles', { role })
-    const profile = (await owner('get', '/me')).roles.find((p) => p.role === role).id
-    await owner('post', '/auth/switch', { profile })
+    const owner = await person('independent' + role, role)
+    const profile = owner.id
     assert.deepEqual((await owner('get', '/me')).profile.details, {})
     assert.equal((await owner('get', '/me')).profile.has_avatar, false)
     const roleFields =
@@ -498,8 +507,8 @@ test('All three roles keep independent details and portraits. Only shared fields
     await viewer('get', '/people/' + profile, null, 404)
     await viewer('get', '/people/' + profile + '/photo', null, 404)
     await db.rows("update profiles set status='approved' where id=$1", [profile])
-    const person = await viewer('get', '/people/' + profile)
-    for (const k of Object.keys(roleFields)) assert.deepEqual(person.details[k], roleFields[k])
+    const memberInfo = await viewer('get', '/people/' + profile)
+    for (const k of Object.keys(roleFields)) assert.deepEqual(memberInfo.details[k], roleFields[k])
     assert.ok((await viewer('get', '/people/' + profile + '/photo')).length)
     await owner('delete', '/me/photo')
     assert.equal((await owner('get', '/me')).profile.has_avatar, false)
@@ -639,7 +648,7 @@ test('Personal workspace, assignee transitions and resource notes are scoped to 
   assert.deepEqual(await m('get', '/my-work'), { teams: [], tasks: [] })
   await m('patch', w, { state: 'done' }, 403)
 })
-test('Account growth counts verified members once even if they add a specialist profile', async () => {
+test('Account growth counts a member once after duplicate registration', async () => {
   const a = await person('statsadmin')
   await db.rows("update profiles set role='admin' where id=$1", [a.id])
   const total = async () => {
@@ -650,7 +659,12 @@ test('Account growth counts verified members once even if they add a specialist 
   }
   const before = await total(),
     member = await person('multirole')
-  await member('post', '/auth/roles', { role: 'mentor' })
+  await member('post', '/auth/register', {
+    email: 'multirole@example.test',
+    name: 'Duplicate',
+    role: 'mentor',
+    password: pass,
+  })
   assert.equal(await total(), before + 1)
   await member('get', '/admin', null, 403)
 })
@@ -671,4 +685,219 @@ test('Private draft is isolated, rejects stale edits and clears on publication',
   const next = await owner('post', '/my-draft', { draft: project, version: 0 })
   await owner('delete', '/my-draft', { version }, 409)
   assert.equal((await owner('get', '/my-draft')).version, next.version)
+})
+async function pinFromFile(id, purpose) {
+  const contents = await fs.readFile(`.local/test-mail/${id}-${purpose}-code.txt`, 'utf8')
+  return contents.match(/code: (\d{6})/)[1]
+}
+test('One verified phone account across formats, protected reset and expiring codes', async () => {
+  const member = user()
+  const input = { phone: '980 000 1234', name: 'Phone member', role: 'general', password: pass }
+  const contact = { phone: '+9779800001234' }
+  await member('post', '/auth/register', { ...input, email: 'mixed@example.test' }, 400)
+  await member('post', '/auth/register', { ...input, phone: '12345' }, 400)
+  const registered = await member('post', '/auth/register', input)
+  assert.equal(registered.delivery, 'local')
+  const account = await db.one('select * from accounts where phone=$1', [contact.phone])
+  assert.equal(account.email, null)
+  await member('post', '/auth/register', { ...input, ...contact, role: 'investor' })
+  assert.equal(
+    (await db.one('select count(*)::int n from accounts where phone=$1', [contact.phone])).n,
+    1
+  )
+  await member('post', '/auth/login', { ...contact, password: pass }, 403)
+  const code = await pinFromFile(account.id, 'verify')
+  await member('post', '/auth/phone-verify', { ...contact, code: '000000' }, 400)
+  await member('post', '/auth/phone-verify', { ...contact, code })
+  await member('post', '/auth/phone-verify', { ...contact, code }, 400)
+  await member('post', '/auth/login', { phone: '9779800001234', password: pass })
+  assert.equal((await member('get', '/me')).profile.role, 'general')
+  await member('post', '/auth/send-reset', contact)
+  const reset = await pinFromFile(account.id, 'reset')
+  const newpass = pass + '-new'
+  await member('post', '/auth/phone-reset', { ...contact, code: reset, password: newpass })
+  await member('get', '/me', null, 401)
+  await member('post', '/auth/login', { ...contact, password: newpass })
+  await member('post', '/auth/send-reset', contact)
+  const retry = await pinFromFile(account.id, 'reset')
+  for (let i = 0; i < 5; i++)
+    await member('post', '/auth/phone-reset', { ...contact, code: '000000', password: pass }, 400)
+  await member('post', '/auth/phone-reset', { ...contact, code: retry, password: pass }, 400)
+  await db.rows(
+    "update contact_codes set expires_at=now()-interval '1 minute' where account_id=$1",
+    [account.id]
+  )
+  await member('post', '/auth/phone-reset', { ...contact, code: retry, password: pass }, 400)
+})
+test('A held profile can only be recovered by its owner with a new confirmed contact', async () => {
+  const owner = await person('earlier'),
+    other = await person('outsider')
+  const primary = (await owner('get', '/me')).profile.account_id
+  const held = await db.one(
+    "insert into accounts(legacy_owner,suspended,password_hash) values($1,true,'disabled') returning id",
+    [primary]
+  )
+  const { id } = await db.one(
+    "insert into profiles(account_id,name,role) values($1,'Earlier mentor','mentor') returning id",
+    [held.id]
+  )
+  const data = { profile: id, email: 'separate@example.test' }
+  await other('post', '/me/recover-profile', data, 404)
+  await owner('post', '/me/recover-profile', data)
+  const code = await pinFromFile(held.id, 'split')
+  await owner(
+    'post',
+    '/me/recover-profile',
+    { ...data, email: 'changed@example.test', code, password: pass },
+    400
+  )
+  await owner('post', '/me/recover-profile', { ...data, code, password: pass })
+  assert.deepEqual((await owner('get', '/me')).recoverable, [])
+  const recovered = user()
+  await recovered('post', '/auth/login', { email: data.email, password: pass })
+  assert.equal(recovered.id, id)
+})
+test('Direct chat requests, consent, ordering, history, access and decline', async () => {
+  const a = await person('chatwriter'),
+    b = await person('chatreader', 'investor'),
+    outsider = await person('chatseparate')
+  await db.rows("update profiles set status='approved' where id=$1", [b.id])
+  const ab = '/direct/' + b.id,
+    ba = '/direct/' + a.id
+  assert.equal((await a('get', '/inbox/thread/' + b.id + '?type=person')).state, 'new')
+  await a('post', '/direct/' + a.id + '/messages', { body: 'self' }, 404)
+  const first = await a('post', ab + '/messages', { body: 'Hello' })
+  await a('post', ab + '/messages', { body: 'Please respond' }, 403)
+  await a('post', ab + '/decision', { state: 'accepted' }, 403)
+  await b('post', ba + '/messages', { body: 'Not yet' }, 403)
+  assert.equal((await b('get', '/inbox/unread')).total, 1)
+  const inbox = await b('get', '/inbox?filter=requests&q=WRITER')
+  assert.equal(inbox.threads[0].preview, 'Hello')
+  assert.equal(inbox.threads[0].key, 'p' + a.id)
+  assert.deepEqual(await outsider('get', ba + '/messages'), [])
+  await outsider('post', ba + '/decision', { state: 'accepted' }, 403)
+  await b('post', ba + '/decision', { state: 'accepted' })
+  await b('post', ba + '/messages', { body: 'Welcome' })
+  const row = (await a('get', '/inbox?filter=unread&role=investor')).threads[0]
+  assert.equal(row.other_id, b.id)
+  assert.equal(row.preview, 'Welcome')
+  const messages = await a('get', ab + '/messages')
+  assert.equal(messages.length, 2)
+  assert.equal((await a('get', ab + '/messages?before=' + messages[0].id))[0].id, first.id)
+  await a('post', ab + '/read', { through: messages[0].id })
+  assert.equal((await a('get', '/inbox/unread')).total, 0)
+  assert.deepEqual(await a('get', '/connections'), [])
+  await outsider('post', ba + '/messages', { body: 'May I?' })
+  await a('post', '/direct/' + outsider.id + '/decision', { state: 'declined' })
+  await outsider('post', ba + '/messages', { body: 'Attempt' }, 403)
+  assert.equal((await outsider('get', '/inbox')).threads.length, 0)
+  // Seed a long history and a second page of distinct conversations.
+  await db.rows(
+    `insert into direct_messages(chat_id,author_id,body)
+   select c.id,$2, 'Line '||n from direct_chats c cross join generate_series(1,105) n
+   where c.sender_id=$1 and c.recipient_id=$2 order by n`,
+    [a.id, b.id]
+  )
+  const recent = await a('get', ab + '/messages')
+  assert.equal(recent.length, 100)
+  assert.equal(recent[0].body, 'Line 105')
+  const older = await a('get', ab + '/messages?before=' + recent[99].id)
+  assert.equal(older.length, 7)
+  assert.equal(older[0].body, 'Line 5')
+  await a('post', ab + '/read', { through: recent[2].id })
+  assert.equal((await a('get', '/inbox/unread')).total, 2)
+  await db.rows(
+    `with created as (
+   insert into accounts(email,password_hash,verified_at)
+     select 'chatpage'||n||'@example.test','disabled',now() from generate_series(1,28) n returning id,email
+   ), people as (
+   insert into profiles(account_id,name,role)
+     select id,split_part(email,'@',1),'general' from created returning id)
+   insert into direct_chats(sender_id,recipient_id) select id,$1 from people`,
+    [a.id]
+  )
+  const page1 = await a('get', '/inbox'),
+    page2 = await a('get', '/inbox?offset=25')
+  assert.ok(page1.more && !page2.more)
+  assert.equal(page1.threads.length, 25)
+  assert.equal(page2.threads.length, 4)
+  assert.equal(new Set([...page1.threads, ...page2.threads].map((t) => t.key)).size, 29)
+  assert.equal((await a('get', '/inbox?role=investor&q=chatreader')).threads[0].preview, 'Line 105')
+})
+test('Private ID review enforces both images, staff access, expiry, withdrawal and deletion', async () => {
+  const a = await person('docowner'),
+    b = await person('docreviewer'),
+    viewer = await person('docobserver')
+  await db.rows("update profiles set role='admin' where id=$1", [b.id])
+  const img = await fs.readFile('client/public/img/nexusghar.png')
+  const verify = '/me/verification',
+    path = '/admin/profiles/' + a.id
+  await a('post', verify, { evidence: 'text alone' }, 400)
+  await a('post', verify, {}, 400, { portrait: img })
+  await a('post', verify, {}, 400, { citizenship: img })
+  await a('post', verify, {}, 400, { portrait: img, passport: Buffer.from('wrong') })
+  await a('post', verify, {}, 200, { portrait: img, citizenship: img, passport: img, license: img })
+  const count = async () =>
+    (await db.one('select count(*)::int n from identity_files where profile_id=$1', [a.id])).n
+  assert.equal(await count(), 4)
+  await a('get', path + '/identity', null, 403)
+  await viewer('get', path + '/proof?kind=passport', null, 403)
+  assert.equal((await b('get', path + '/identity')).length, 4)
+  const bytes = await b('get', path + '/proof?kind=citizenship')
+  assert.equal(bytes.subarray(0, 4).toString(), 'RIFF')
+  assert.notDeepEqual(
+    (
+      await db.one(
+        "select content from identity_files where profile_id=$1 and kind='citizenship'",
+        [a.id]
+      )
+    ).content,
+    bytes
+  )
+  await a('delete', verify)
+  assert.equal(await count(), 0)
+  await a('post', verify, {}, 200, { portrait: img, citizenship: img })
+  await db.rows(
+    "update identity_files set expires_at=now()-interval '1 hour' where profile_id=$1",
+    [a.id]
+  )
+  await b('patch', path, { status: 'approved', reason: 'late' }, 409)
+  const { expireReviews } = await import('../server/verification.js')
+  await expireReviews()
+  assert.equal(await count(), 0)
+  await a('post', verify, {}, 200, { portrait: img, passport: img })
+  await b('patch', path, { status: 'approved', reason: 'confirmed' })
+  await b('get', path + '/proof?kind=passport', null, 404)
+  assert.equal(await count(), 0)
+})
+test('Follow lists, member ratings and tagged updates respect audience and ownership', async () => {
+  const a = await person('networker'),
+    b = await person('advisor', 'mentor'),
+    c = await person('memberc')
+  await db.rows("update profiles set status='approved' where id=$1", [b.id])
+  const path = '/people/' + b.id
+  await a('post', path + '/follow', { on: true })
+  assert.equal((await b('get', path + '/network?list=followers'))[0].id, a.id)
+  assert.equal((await c('get', '/people/' + a.id + '/network?list=following'))[0].id, b.id)
+  await b('put', path + '/rating', { stars: 5 }, 403)
+  await a('put', '/people/' + c.id + '/rating', { stars: 5 }, 403)
+  await a('put', path + '/rating', { stars: 4, note: 'A helpful discussion' })
+  await a('put', path + '/rating', { stars: 5 })
+  await c('put', path + '/rating', { stars: 3 })
+  const rated = await b('get', path)
+  assert.equal(+rated.rating, 4)
+  assert.equal(rated.review_count, 2)
+  const { id } = await a('post', '/startups', {
+    ...project,
+    visibility: 'public',
+    audience: ['mentor'],
+  })
+  const post = { kind: 'Update', startup_id: id, body: 'Ready' }
+  await c('post', '/posts', post, 404)
+  await a('post', '/posts', post)
+  assert.equal((await b('get', '/posts?startup=' + id))[0].startup_name, project.name)
+  assert.deepEqual(await c('get', '/posts?startup=' + id), [])
+  await a('patch', '/startups/' + id, { ...project })
+  await a('post', '/posts', post, 403)
+  assert.deepEqual(await b('get', '/posts?startup=' + id), [])
 })

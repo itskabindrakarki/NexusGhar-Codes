@@ -155,11 +155,11 @@ export function teamRoutes(r) {
       [q.id, q.req.query.before ? id.parse(q.req.query.before) : 2147483647]
     )
   })
-  r('post', '/connections/:id/read', 'member', null, async (q) => {
+  r('post', '/connections/:id/read', 'member', { through: id.optional() }, async (q) => {
     await live(q, q.id)
     await q.rows(
-      'update messages set read_at=now() where connection_id=$1 and author_id<>$2 and read_at is null',
-      [q.id, q.uid]
+      'update messages set read_at=now() where connection_id=$1 and author_id<>$2 and read_at is null and id<=$3',
+      [q.id, q.uid, q.b.through || 2147483647]
     )
   })
   r('post', '/connections/:id/messages', 'member', { body: text(3500) }, async (q) => {
@@ -229,7 +229,7 @@ export function teamRoutes(r) {
       need(c.status === 'completed' && c.kind === 'mentoring' && q.uid === c.owner_id)
       await q.rows(
         `insert into reviews(connection_id,author_id,mentor_id,stars,note) values($1,$2,$3,$4,$5)
- on conflict(connection_id) do update set stars=excluded.stars,note=excluded.note`,
+ on conflict(connection_id) do update set stars=excluded.stars,note=excluded.note,created_at=now()`,
         [q.id, q.uid, c.other, q.b.stars, q.b.note]
       )
     }

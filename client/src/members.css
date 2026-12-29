@@ -1,0 +1,593 @@
+.entry.gate aside {
+  background-color: #092b40;
+}
+.ventureUpdates {
+  margin-top: 20px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.ventureUpdates > .storyCard {
+  min-width: 0;
+}
+.gate > div > section {
+  max-width: 450px;
+  gap: 17px;
+}
+.gate .accessTabs,
+.gate .methodTabs {
+  display: flex;
+  align-items: center;
+}
+.accessTabs {
+  border-bottom: 1px solid var(--line);
+  gap: 28px;
+}
+.accessTabs a {
+  padding: 10px 1px;
+  font-weight: 700;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+.accessTabs a[aria-current] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.gate .methodTabs {
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 12px;
+}
+.methodTabs button {
+  flex: 1;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  min-height: 39px;
+}
+.methodTabs button[aria-pressed='true'] {
+  background: white;
+  border-color: var(--line);
+  box-shadow: 0 2px 5px #0e33410d;
+  color: var(--teal);
+}
+.gate .staffLink {
+  font-size: 0.87rem;
+  justify-self: center;
+  color: var(--muted);
+}
+.gate .choice {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.gate .choice a {
+  font-size: 0.84rem;
+  padding: 12px 3px;
+}
+.gate .primary {
+  min-height: 46px;
+}
+.gate .row > a {
+  font-size: 0.87rem;
+  color: var(--teal);
+}
+.oldRoles summary {
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 700;
+}
+.oldRoles > div {
+  margin-top: 12px;
+}
+.appView .signedTop nav.mainTabs a {
+  white-space: nowrap;
+  gap: 6px;
+  padding-inline: 1px;
+}
+@media (min-width: 921px) and (max-width: 1150px) {
+  .appView .signedTop nav.mainTabs a svg {
+    display: none;
+  }
+  .appView .signedTop nav.mainTabs {
+    gap: 12px;
+  }
+}
+@media (max-width: 550px) {
+  .appView .signedTop nav.mainTabs a {
+    font-size: clamp(0.58rem, 2.7vw, 0.77rem);
+    gap: 4px;
+    padding-inline: 0;
+  }
+}
+.pf-head .pf-meta .networkLink {
+  background: transparent;
+  border: 0;
+  min-height: 30px;
+  padding: 0;
+  color: var(--teal);
+  font: inherit;
+  font-weight: 700;
+}
+.networkLink:hover {
+  text-decoration: underline;
+}
+.networkPerson {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.networkPerson:hover b {
+  color: var(--teal);
+}
+.pf-actions:has(.pf-message) {
+  max-width: 410px;
+  gap: 7px;
+}
+.pf-head .pf-actions .pf-message {
+  color: var(--teal);
+  background: var(--light);
+  border-color: transparent;
+}
+@container (max-width:1000px) {
+  .pf-head .pf-actions:has(.pf-message) {
+    grid-column: 1/-1;
+    grid-row: auto;
+    max-width: none;
+    justify-content: start;
+    margin: 0;
+  }
+}
+@container (max-width:560px) {
+  .pf-head .pf-actions:has(.pf-message) {
+    grid-row: 3;
+    gap: 6px;
+  }
+  .pf-head .pf-actions:has(.pf-message) :is(button, .btn) {
+    font-size: 0.77rem;
+    min-height: 37px;
+    padding: 6px 8px;
+  }
+  .pf-head .pf-actions:has(.pf-message) button.icon {
+    min-width: 36px;
+  }
+}
+.mentorStars,
+.ratingPanel,
+.startupByline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mentorStars svg {
+  color: #ba6d09;
+}
+.mentorStars button {
+  padding: 6px;
+  border-color: transparent;
+}
+.mentorStars button svg {
+  width: 25px;
+  height: 25px;
+}
+.ratingPanel {
+  gap: 10px 24px;
+  font-size: 0.95rem;
+}
+.ratingPanel > div:nth-child(3) {
+  flex: 1;
+  min-width: 145px;
+}
+.ratingPanel span {
+  display: block;
+  font-weight: 700;
+  font-size: 1.4rem;
+}
+.ratingPanel small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 44ch;
+}
+.startupByline {
+  background: #edf8f6;
+  border-radius: 9px;
+  padding: 10px 13px;
+  gap: 10px;
+  color: var(--teal);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.startupByline span {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 0.82rem;
+}
+.identityForm fieldset {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.identityForm legend {
+  font-size: 0.93rem;
+  font-weight: 700;
+}
+.identityForm .proofUpload input {
+  font-size: 0.82rem;
+  background: var(--bg);
+  padding: 10px;
+}
+.proofUpload input::file-selector-button {
+  border: none;
+  background: none;
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 700;
+}
+.idProof {
+  margin: 0;
+}
+.idProof figcaption {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.appView .idProof img.photo {
+  max-height: none;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.mailWindow {
+  display: grid;
+  grid-template-columns: clamp(300px, 32%, 375px) minmax(0, 1fr);
+  height: clamp(495px, calc(100dvh - 220px), 930px);
+  overflow: hidden;
+}
+.mailRail,
+.chatRoom {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.mailRail {
+  border-right: 1px solid var(--line);
+}
+.mailTools {
+  display: grid;
+  padding: 18px 15px 12px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.mailTools select {
+  width: auto;
+  margin: 0;
+  font-size: 0.8rem;
+  min-height: 32px;
+  padding: 5px 8px;
+}
+.mailSearch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 13px;
+  background: var(--bg);
+  border-radius: 22px;
+  color: var(--muted);
+}
+.mailSearch input {
+  border: 0;
+  margin: 0;
+  background: none;
+  font-size: 0.89rem;
+  flex: 1;
+  padding-inline: 0;
+}
+.mailFilters {
+  display: flex;
+  justify-content: space-between;
+}
+.mailFilters button,
+.mailPages button {
+  font-size: 0.78rem;
+  background: none;
+  border: none;
+  min-height: 32px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  color: var(--muted);
+}
+.mailFilters button[aria-pressed='true'] {
+  background: var(--light);
+  color: var(--teal);
+}
+.mailPages {
+  border-top: 1px solid var(--line);
+  padding: 8px;
+}
+.mailList,
+.mailStream {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.mailList {
+  padding: 6px;
+}
+.mailRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 10px;
+  border-radius: 12px;
+}
+.mailRow:hover {
+  background: var(--bg);
+}
+.mailRow[aria-current] {
+  background: #e9f6f4;
+}
+.mailRow .avatar,
+.chatIdentity .avatar {
+  width: 43px;
+  height: 43px;
+  flex: none;
+}
+.mailDetails {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+.mailDetails > span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+.mailDetails time {
+  font-size: 0.72rem;
+  color: var(--muted);
+  flex: none;
+}
+.mailDetails b,
+.mailDetails small,
+.mailDetails > span > span,
+.chatIdentity b,
+.chatIdentity small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.mailDetails b {
+  font-size: 0.91rem;
+}
+.mailDetails small {
+  font-size: 0.76rem;
+  color: var(--teal);
+}
+.mailDetails > span > span {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.mailRow.isUnread .mailDetails > span > span {
+  color: var(--ink);
+  font-weight: 700;
+}
+.mailDetails em {
+  border-radius: 20px;
+  padding: 2px 6px;
+  background: var(--teal);
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-style: normal;
+}
+.quietThread,
+.newChat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 10px;
+  padding: 24px;
+  background: #fbfdfe;
+}
+.quietThread > span,
+.newChat .avatar {
+  background: var(--light);
+  color: var(--teal);
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+}
+.quietThread > span svg {
+  height: 31px;
+  width: 31px;
+}
+.quietThread p,
+.newChat p {
+  max-width: 36ch;
+  margin-bottom: 10px;
+}
+.chatBar,
+.chatIdentity,
+.mailComposer,
+.requestBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.chatBar {
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.chatBar > a.accent {
+  font-size: 0.85rem;
+}
+.chatIdentity {
+  flex: 1;
+}
+.chatIdentity b {
+  font-size: 1.03rem;
+}
+.mailBack {
+  display: none;
+}
+.chatRoom .chatTools {
+  padding: 9px 15px;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.chatRoom .chatTools button {
+  min-height: 33px;
+  font-size: 0.8rem;
+  padding: 7px 10px;
+}
+.mailStream {
+  padding: 14px 20px;
+  background: #fbfdfe;
+}
+.mailStream > .loadOld {
+  display: flex;
+  margin: auto;
+  font-size: 0.83rem;
+}
+.msgLine {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.msgLine.sent {
+  align-items: flex-end;
+}
+.mailBubble {
+  border-radius: 16px 16px 16px 4px;
+  padding: 10px 15px;
+  max-width: 80%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #eaf0f4;
+  font-size: 0.93rem;
+  color: var(--ink);
+}
+.sent .mailBubble {
+  border-radius: 16px 16px 4px 16px;
+  background: var(--teal);
+  color: #fff;
+}
+.msgLine small {
+  font-size: 0.73rem;
+}
+.msgDate {
+  align-self: center;
+  padding-block: 8px;
+}
+.mailComposer,
+.requestBar {
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+.mailComposer textarea {
+  flex: 1;
+  margin: 0;
+  resize: none;
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 23px;
+  field-sizing: content;
+  max-height: 120px;
+  background: var(--bg);
+  font-size: 0.94rem;
+}
+.appView .mailComposer button {
+  border-radius: 50%;
+  height: 44px;
+  width: 44px;
+  padding: 0;
+  flex: none;
+}
+.requestBar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+@media (max-width: 750px) {
+  .mailWindow {
+    grid-template-columns: 1fr;
+    height: calc(100dvh - 165px);
+    min-height: 420px;
+  }
+  .mailWindow:not(.mailSelected) > .quietThread,
+  .mailSelected > .mailRail {
+    display: none;
+  }
+  .mailBack {
+    display: flex;
+  }
+  .mailRail {
+    border: none;
+  }
+  .mailStream,
+  .mailComposer,
+  .chatBar,
+  .requestBar {
+    padding: 12px;
+  }
+  .chatIdentity {
+    gap: 8px;
+  }
+  .mailFilters button {
+    font-size: 0.75rem;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 480px) {
+  .gate > div {
+    padding: 20px 16px;
+  }
+  .gate .choice a {
+    font-size: 0.75rem;
+  }
+  .gate > div > section {
+    gap: 13px;
+  }
+  .mentorStars {
+    gap: 2px;
+  }
+  .mentorStars button {
+    padding: 4px;
+  }
+  .mailBubble {
+    max-width: 92%;
+  }
+}
+@media (min-width: 921px) and (max-width: 990px) {
+  .appView .signedTop .primary .desktop {
+    display: none;
+  }
+}
+
+@media (max-width: 750px) {
+  .mailbox > .page p {
+    display: none;
+  }
+  .mailbox > .page h1 {
+    font-size: 1.3rem;
+  }
+  .mailbox {
+    gap: 9px;
+  }
+  .mailWindow {
+    height: calc(100dvh - 205px);
+  }
+}

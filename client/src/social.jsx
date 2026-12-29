@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  Rocket,
   LayoutDashboard,
   PanelsTopLeft,
   Inbox,
@@ -23,8 +24,11 @@ import {
   Pager,
   fmt,
 } from './ui'
-export function Composer({ close, kind = 'Update', onPublish, requireImage = false }) {
-  const { run } = useApp()
+export function Composer({ close, kind = 'Update', onPublish, requireImage = false, venture }) {
+  const { run, work, me } = useApp()
+  const startups =
+    work.data?.teams.filter((s) => s.owner_id === me.id && s.visibility === 'public') || []
+  const [startup, select] = useState(venture ? String(venture.id) : '')
   return (
     <Modal title="Share with the community" close={close}>
       <Form
@@ -44,6 +48,7 @@ export function Composer({ close, kind = 'Update', onPublish, requireImage = fal
         save={async (v) => {
           const fd = new FormData()
           fd.append('kind', v.kind)
+          if (startup) fd.append('startup_id', startup)
           fd.append('body', v.body)
           if (v.photo?.length) fd.append('file', v.photo[0])
           await run('/posts', 'post', fd, 'Published', () => {
@@ -52,7 +57,32 @@ export function Composer({ close, kind = 'Update', onPublish, requireImage = fal
           })
         }}
       >
-        <small>Visible to signed-in members. Leave confidential details out.</small>
+        {venture ? (
+          <p className="notice">
+            Posting about <b>{venture.name}</b>
+          </p>
+        ) : (
+          me.role === 'general' && (
+            <label>
+              Post about
+              <select value={startup} onChange={(e) => select(e.target.value)}>
+                <option value="">Personal post</option>
+                {startups.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
+        )}
+        <small>
+          {startup
+            ? 'Only members in the startup’s selected audience can see this post.'
+            : me.role === 'general' && !startups.length
+              ? 'Only public startups you own can be tagged. Private startup updates belong in Workspace.'
+              : 'Visible to signed-in members. Leave confidential details out.'}
+        </small>
       </Form>
     </Modal>
   )
@@ -100,7 +130,7 @@ function Comments({ path }) {
     </section>
   )
 }
-export function Post({ post: p }) {
+export function Post({ post: p, inStartup = false }) {
   const { me, say, run } = useApp(),
     path = '/posts/' + p.id
   const [open, set] = useState(false)
@@ -120,6 +150,11 @@ export function Post({ post: p }) {
         </div>
       </div>
 
+      {!inStartup && p.startup_id && (
+        <Link to={'/startup/' + p.startup_id} className="startupByline">
+          <Rocket /> {p.startup_name} <span>View startup →</span>
+        </Link>
+      )}
       <p className="body">{p.body}</p>
       {p.photo && <SecureImage src={path + '/image'} alt={'Image shared by ' + p.name} />}
       <div className="row postActions">

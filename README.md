@@ -1,20 +1,22 @@
-# NexusGhar Nepal · 0.2.2
+# NexusGhar Nepal · 0.3.0
 
 A full-stack pilot for Nepal's startup community. A general member can found a venture, join another team and work with a mentor or investor. Connections, permissions, milestones and messages are persisted in PostgreSQL.
 
 Start with **[NexusGhar_Start_Here.md](NexusGhar_Start_Here.md)**. If you already have Node 24, npm and Docker Compose v2, open this folder in a terminal and run `npm run local`. The local app runs at [http://localhost:5173](http://localhost:5173). This project is separate from the original hosted prototype.
 
-## Navigation and dashboards in 0.2.2
+## Accounts, navigation and dashboards
 
-General users and approved specialists land on Community. Discover startups, opportunities, mentors and investors from the top bar. Use the left panel for your dashboard, views, conversations and schedule. General users can save a private startup draft, review assignments across teams and open each team's workspace. The staff overview plots account growth and the distribution of first roles. The app starts with empty charts and fills them from real activity.
+General users and approved specialists land on Community. Discover startups, opportunities, mentors and investors from the top bar. Use the left panel for your dashboard, views, conversations and schedule. General users can save a private startup draft, review assignments across teams and open each team's workspace. The staff overview plots account growth and the distribution of member roles. The app starts with empty charts and fills them from real activity.
 
 Open **My account → My profile** to change a portrait, professional details, work or session preferences and optional links. The top navigation inside a profile opens Overview, Ideas, Posts, Startups and Photos. Verification evidence stays private. The member profile does not publish an email address or a history of private connections.
 
-To update an existing 0.2.0 or 0.2.1 project, keep its private settings and use the separate design updater described in the [start guide](NexusGhar_Start_Here.md). The local launcher applies database migrations through 005. Back up important data first.
+Back up your database, `.env` and `storage` before upgrading. The launcher applies migrations through 006. For an existing multi-profile account the earliest profile keeps its contact. Other profiles can be recovered with new contacts from **My account**. See the [start guide](NexusGhar_Start_Here.md) before upgrading.
 
 ## First account
 
-The application starts with no accounts, user-created content or preset credentials. Choose **Join free** to register. With SMTP off, the verification file appears under `.local/mail`. Only the server operator can read that folder. To enable actual delivery, configure `SMTP_URL` and `MAIL_FROM` and restart the server. Run `npm run admin` from a separate terminal to create the first administrator using a different address.
+Start at **Sign up**. Choose one role and verify one email or mobile number. **Sign in** opens the matching profile. Development uses `.local/mail` for any channel without a configured sender. Set `SMTP_URL` and `MAIL_FROM` for mail, and `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` for SMS. Production never writes codes to disk. Provision an administrator with a separate unused email using `npm run admin`.
+
+Each personal profile links to Messages and both follower lists. Members can send private message requests, rate mentors and search conversations by participant, role or venture. Founders can tag their own public startup in a Community post. Verification requires a separate passport-size portrait and one or more identity images. Use fictional images during testing. See [operations](docs/OPERATIONS.md) before handling actual identity documents.
 
 Upgrading from the first ZIP? Follow the version steps in the start guide, then run `npm run local`. Keep the old `.env` and storage. Migration 003 recognizes the complete, same-transaction cohort of six original test logins and suspends them, revokes their sessions and archives their startups. Previously entered work under those logins is retained in the database but no longer visible in the app. Separately registered accounts are preserved. Partial or manually modified groups that fail the signature check are left alone. The old demo password setting, if present, has no effect. Back up the database before a migration.
 
@@ -56,7 +58,7 @@ npm run dev
 
 - The React development server forwards `/api` to Express. Use [http://localhost:5173](http://localhost:5173) for the site. Express serves [interactive API docs](http://127.0.0.1:4100/docs/) in development and [readiness](http://127.0.0.1:4100/ready).
 - `npm run setup` has no npm dependencies. It preserves an existing `.env`. The default PostgreSQL port on the host is 5434. Database files survive `docker compose stop db`. Keep the password generated the first time.
-- For your own first user, register with a fresh email. Follow the link from `.local/mail` while SMTP is blank. The latest link replaces prior links for that purpose. To create a staff login, use the command below.
+- For your first user, register with an unused contact. With delivery off, find an email link in `*-verify.txt` or a six-digit mobile code in `*-verify-code.txt` inside `.local/mail`.
 
 ### Local PostgreSQL without Docker
 
@@ -82,11 +84,11 @@ docker compose --profile full up --build -d --wait
 docker compose logs --tail 40 app
 ```
 
-Open [http://localhost:5173](http://localhost:5173). This configuration runs the compiled interface and API together and uses **development** settings. The app container runs migrations during startup. There is no sample data command. Stop with `docker compose --profile full down`. The named volume persists. Host uploads and local email live in `storage` and `.local`. On Linux, ensure `NX_UID` and `NX_GID` match a non-root account that can write both directories. Rebuild after edits.
+Open [http://localhost:5173](http://localhost:5173). This configuration runs the compiled interface and API together and uses **development** settings. The app container runs migrations during startup. There is no sample data command. Stop with `docker compose --profile full down`. The named volume persists. Host uploads and the local outbox live in `storage` and `.local`. On Linux, ensure `NX_UID` and `NX_GID` match a non-root account that can write both directories. Rebuild after edits.
 
 ### Administrator access
 
-Run `npm run admin` and follow the prompts, or use `npm run admin -- admin@example.org "Administrator Name"` with an address you control on a separate, unregistered account. The terminal prompts for a hidden password with at least 16 characters and at most 72 UTF-8 bytes. In the container route, prefix the command with `docker compose exec app`. For a noninteractive command, inject `ADMIN_PASSWORD` into only that process. Staff accounts are preverified and cannot be self-registered or added from the profile switcher.
+Run `npm run admin` and follow the prompts, or use `npm run admin -- admin@example.org "Administrator Name"` with an address you control on a separate, unregistered account. The terminal prompts for a hidden password with at least 16 characters and at most 72 UTF-8 bytes. In the container route, prefix the command with `docker compose exec app`. For a noninteractive command, inject `ADMIN_PASSWORD` into only that process. Staff accounts are preverified and can only be created by an operator.
 
 ## Tests and builds
 

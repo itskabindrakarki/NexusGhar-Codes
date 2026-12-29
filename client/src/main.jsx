@@ -34,7 +34,7 @@ import {
   TrendingUp,
   Bell,
   PanelsTopLeft,
-  ArrowLeftRight,
+  Settings,
   Inbox,
   ShieldCheck,
 } from 'lucide-react'
@@ -51,7 +51,7 @@ import {
   Action,
   useData,
 } from './ui'
-import { Logo, Home, Entry } from './entry'
+import { Logo, Home, Entry, RecoverRole } from './entry'
 import { Feed, SinglePost } from './social'
 import { People, Projects, Project, Openings, Editor, Workspace, WorkspaceList } from './startups'
 import { Requests, Messages, Schedule } from './connect'
@@ -61,60 +61,32 @@ import { Emblem } from './parts'
 import './style.css'
 import { Profile } from './profile'
 import './design.css'
+import './members.css'
 function Account({ close }) {
-  const { me, list, login, logout } = useApp()
+  const { me, recoverable, logout } = useApp()
   return (
     <Modal title="My account" close={close}>
       <p>
-        {me.email} · {roles[me.role]}
+        {me.email || me.phone} · {roles[me.role]}
       </p>
       {me.role !== 'admin' && (
         <>
           <Link className="btn" to="/profile" onClick={close}>
             My profile
           </Link>
-          {Object.entries(roles)
-            .slice(0, 3)
-            .map(([role, label]) => {
-              const p = list.find((x) => x.role === role)
-              return p ? (
-                <Action
-                  to="/auth/switch"
-                  body={{ profile: p.id }}
-                  key={role}
-                  disabled={p.id === me.id}
-                  after={(data) => {
-                    close()
-                    return login(data)
-                  }}
-                  message="Switched account"
-                >
-                  {label} · {p.id === me.id ? 'Current' : p.status}
-                </Action>
-              ) : (
-                <Action
-                  key={role}
-                  to="/auth/roles"
-                  body={{ role }}
-                  confirm={'Add ' + label + ' to this email?'}
-                  message="Profile created. Select it to switch."
-                >
-                  Add {label}
-                </Action>
-              )
-            })}
+          <RecoverRole items={recoverable} close={close} />
         </>
       )}
       <Link to="/about" onClick={close}>
         NexusGhar homepage
       </Link>
-      <button onClick={() => logout(false)}>Sign out or use another email</button>
+      <button onClick={() => logout(false)}>Sign out</button>
       <button onClick={() => logout(true)}>Sign out on all devices</button>
     </Modal>
   )
 }
 function Layout() {
-  const { me, ready, connections, notices, work, logout, adminState } = useApp(),
+  const { me, ready, connections, unread, notices, work, logout, adminState } = useApp(),
     admin = me.role === 'admin',
     general = me.role === 'general'
   const [modal, set] = useState(''),
@@ -142,13 +114,14 @@ function Layout() {
     </NavLink>
   )
   const explore = [
+    ['/', 'Community', House],
     ['/startups', 'Startups', Rocket],
     ['/opportunities', 'Opportunities', BriefcaseBusiness],
     ['/mentors', 'Mentors', GraduationCap],
     ['/investors', 'Investors', TrendingUp],
   ]
   const personal = [
-    ['/messages', 'Messages', MessageCircle, connections.reduce((n, c) => n + c.unread, 0)],
+    ['/messages', 'Messages', MessageCircle, unread],
     [
       '/requests',
       general ? 'Requests' : me.role === 'mentor' ? 'Mentoring requests' : 'Deal pipeline',
@@ -161,7 +134,6 @@ function Layout() {
     ['/saved', 'Saved items', Bookmark],
   ]
   const overview = [
-    ['/', 'Community', House],
     ['/dashboard', 'Dashboard', LayoutDashboard],
     ['/views', 'Views', Eye],
   ]
@@ -196,10 +168,10 @@ function Layout() {
       {admin && 'Log out'}
     </button>
   )
-  const switcher = (
+  const accountTools = (
     <button onClick={() => set('account')}>
-      <ArrowLeftRight />
-      Switch account
+      <Settings />
+      Account settings
     </button>
   )
   const identity = (
@@ -235,7 +207,7 @@ function Layout() {
         {adminSafety.map(navitem)}
       </nav>
       <div className="bottomTools">
-        {switcher}
+        {accountTools}
         {signOut}
       </div>
       {identity}
@@ -287,7 +259,7 @@ function Layout() {
           </nav>
         )}
         <div className="bottomTools">
-          {switcher}
+          {accountTools}
           {signOut}
         </div>
       </div>
@@ -459,7 +431,7 @@ function App() {
     try {
       const data = await call(to, method, body)
       if (after) await after(data)
-      if (['/me', '/me/photo', '/auth/roles', '/me/verification'].includes(to)) await reload()
+      if (['/me', '/me/photo', '/me/verification'].includes(to)) await reload()
       else rev((x) => x + 1)
       if (message) say(message)
       return data
@@ -480,7 +452,7 @@ function App() {
         logout,
         run,
         say,
-        list: auth?.roles,
+        recoverable: auth?.recoverable,
         categories: auth?.categories,
       }}
     >
@@ -501,6 +473,7 @@ function DataRoot() {
   const context = useApp(),
     { me, ready } = context,
     loc = useLocation()
+  const unread = useData(ready ? '/inbox/unread' : null, 20000)
   const c = useData(ready ? '/connections?limit=100' : null, 30000),
     n = useData(me ? '/notifications' : null, 30000),
     s = useData(ready ? '/saved' : null),
@@ -511,6 +484,7 @@ function DataRoot() {
       value={{
         ...context,
         connections: c.data || [],
+        unread: unread.data?.total || 0,
         notices: n.data || [],
         saved: s.data || [],
         connectionState: c,

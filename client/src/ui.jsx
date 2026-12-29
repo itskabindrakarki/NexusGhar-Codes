@@ -58,8 +58,7 @@ export async function call(url, method = 'get', body, retry = true, download = f
       e.response?.status === 401 &&
       token &&
       retry &&
-      (!url.startsWith('/auth/') ||
-        ['/auth/switch', '/auth/roles', '/auth/logout-all'].includes(url))
+      (!url.startsWith('/auth/') || url === '/auth/logout-all')
     ) {
       try {
         await refresh()

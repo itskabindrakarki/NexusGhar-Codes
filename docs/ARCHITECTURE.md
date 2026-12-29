@@ -14,7 +14,13 @@ The browser uses relative API URLs on the same origin. In development Vite proxi
 
 ```mermaid
 erDiagram
-    ACCOUNTS ||--|{ PROFILES : has
+    ACCOUNTS ||--|| PROFILES : has
+    ACCOUNTS ||--o{ CONTACT_CODES : confirms
+    PROFILES ||--o{ IDENTITY_FILES : submits
+    PROFILES ||--o{ PEER_REVIEWS : rates
+    PROFILES ||--o{ DIRECT_CHATS : initiates
+    PROFILES ||--o{ DIRECT_CHATS : receives
+    DIRECT_CHATS ||--o{ DIRECT_MESSAGES : contains
     PROFILES ||--o{ SESSIONS : activates
     ACCOUNTS ||--o{ EMAIL_TOKENS : verifies
     PROFILES ||--o{ STARTUPS : owns
@@ -58,7 +64,15 @@ erDiagram
     PROFILES o|--o{ AUDIT : acts
 ```
 
-The SQL migrations are authoritative for all 30 application tables, constraints, indexes and views. The runner has an additional `migrations` table. `active_profiles` excludes suspended accounts in internal queries. `directory` restricts who can appear as a member. `progress` groups active and completed milestones per startup. Profile skills and interests are PostgreSQL arrays. Certificates and achievements are validated JSON arrays. Reactions, memberships, reviews and visits have database uniqueness rules. The app computes view counts over Nepal dates. Meetings use `timestamptz`.
+The SQL migrations are authoritative for all 35 application tables, constraints, indexes and views. The runner has an additional `migrations` table. `active_profiles` excludes suspended accounts in internal queries. `directory` restricts who can appear as a member. `progress` groups active and completed milestones per startup. Profile skills and interests are PostgreSQL arrays. Certificates and achievements are validated JSON arrays. Reactions, memberships, reviews and visits have database uniqueness rules. The app computes view counts over Nepal dates. Meetings use `timestamptz`.
+
+## One account per contact
+
+Migration 006 normalizes login uniqueness and enforces one profile per account. Email is trimmed and lowercased. Nepal mobile numbers normalize to `+977` and ten digits. Other numbers require an international prefix. The system does not infer whether someone registering with two distinct contacts is the same person.
+
+Each legacy extra profile moves to a suspended record linked to the original account. Only the original owner can activate it with a fresh contact, a valid code and a new password through `POST /me/recover-profile`. Existing relationships keep the same profile ID. Extra sessions are revoked in the migration transaction. Existing text-only requests require resubmission.
+
+Confirmation and recovery codes have a ten-minute lifetime, one-minute resend interval and maximum of five attempts. The database stores a keyed digest, scoped to the account, destination and purpose. Returning an invalid-code result after the transaction preserves the attempt counter.
 
 ## Profile information and permissions
 
@@ -72,21 +86,21 @@ Migration 005 extends the allowed work types to include resources and indexes ta
 
 `GET /my-draft`, `POST /my-draft` and `DELETE /my-draft` operate on a general profile's single unpublished draft. The database supplies a fresh version on each save. Stale writes, deletes or publication attempts return HTTP 409. Publishing and clearing a versioned draft run in the same transaction. Drafts never appear in the directory.
 
-`GET /views/summary` returns day and role totals and distinct visitor counts for each available target. The UI filters the last 7 or 30 Nepal days. It receives no visitor names or IDs. The staff chart counts verified member accounts by their earliest role, so adding a second profile does not add another account.
+`GET /views/summary` returns day and role totals and distinct visitor counts for each available target. The UI filters the last 7 or 30 Nepal days. It receives no visitor names or IDs. The staff chart counts verified member accounts by their assigned role. Reserved legacy profiles stay outside the totals until recovered.
 
 ## Where to change things
 
 | Feature | React | Server |
 | --- | --- | --- |
-| Navigation, session and account switcher | `main.jsx`, `ui.jsx`, `parts.jsx` | `auth.js`, `core.js` |
-| Homepage and login | `entry.jsx` | `auth.js`, `startups.js` |
+| Navigation, session and profile recovery | `main.jsx`, `ui.jsx`, `parts.jsx` | `auth.js`, `core.js` |
+| Homepage and login | `entry.jsx` | `auth.js`, `contact.js`, `startups.js` |
 | Role profiles | `profile.jsx`, `profile-editor.jsx`, `profile.css` | `network.js`, `profile-details.js`, `startups.js` |
 | Social posts, views and saves | `social.jsx`, `management.jsx`, `dashboards.jsx`, `ViewChart.jsx` | `network.js`, `storage.js` |
 | Startup, member discovery and recruitment | `startups.jsx`, `editor.jsx` | `startups.js`, `teams.js`, `access.js` |
 | Work and progress | `workspace.jsx`, `tasks.jsx` | `workspace.js`, `database/migrations/005_workspace_resources.sql` |
-| Requests, chat, meetings, calendar and reporting | `connect.jsx` | `teams.js`, `network.js` |
-| Approval and moderation | `management.jsx` | `admin.js` |
-| Styles and brand | `design.css`, `style.css`, `client/public/img` | Static client build |
+| Requests, chat, meetings, calendar and reporting | `connect.jsx` | `inbox.js`, `teams.js`, `network.js` |
+| Approval and moderation | `management.jsx`, `profile-editor.jsx` | `admin.js`, `verification.js` |
+| Styles and brand | `design.css`, `style.css`, `members.css`, `client/public/img` | Static client build |
 
 ## API usage
 
@@ -94,10 +108,14 @@ Run `npm run openapi` after changing routes. `docs/openapi.json` describes the r
 
 - Base `/api/v1`. Public `GET /showcase` is safe for anonymous discovery. `GET /health` and `GET /ready` are outside the API prefix.
 - Mutations require `Origin` exactly equal to `APP_ORIGIN` and `X-Nexus: 1`. Browser code provides the former. JSON requests use `Content-Type: application/json`. FormData sets the multipart boundary automatically. File field name is `file`.
-- Login accepts `email`, `password` and `role` (`general`, `mentor`, `investor`, `admin`). Use `Authorization: Bearer <access-token>` for authorized requests. Refresh uses the restricted HTTP-only cookie. Do not write access or refresh tokens to localStorage or logs.
+- Login takes `password` and exactly one of `email`, `phone`. The member role is determined by the login. Use `role=admin` for staff. Registration requires a member role. Use the bearer access token for authorized requests. Refresh uses the restricted HTTP-only cookie. Keep tokens out of local storage and logs.
 - The standard success envelope is `{"data": ...}`. Image endpoints send WebP bytes. Application errors have `{"error":{"message":"...","requestId":"..."}}` and can include a numeric code. Rate-limit or reverse-proxy errors can have a different response. Handle HTTP 400, 401, 403, 404, 409, 413 and 429.
 - For `GET /people`, supported query parameters include `role`, `q` and `interest`. For `GET /startups`, use `mine=yes`, `owner`, `q` and `category`. For `GET /openings`, approved specialists have read access limited to visible ventures. The create and edit endpoints require a general user who owns the venture. For this list use `q`, `interest=mine` or an industry, `kind`, `pay` and `one`. For `GET /posts`, use `author`, `post` or `following=yes`.
 - Lists using `pagination` take `limit` (default 40, maximum 100) and `offset`. A message page takes `before=<message ID>` and returns up to 100 messages newest first. Some UI screens currently fetch only the first page. The request switcher loads the latest 100 connections. Add cursor pagination before a large rollout.
+
+- `GET /inbox` accepts `filter=all|unread|requests|projects`, `q`, `role` and `offset`. Personal threads use `p` plus the other profile ID in the UI and `/direct/:id` endpoints in the API. Accepted project threads use numeric connection IDs and still enforce project permissions. Marking through a message ID avoids clearing newer messages.
+- `POST /me/verification` takes multipart `portrait` plus one or more of `citizenship`, `passport`, `license`. Optional `evidence` contains professional context. `DELETE /me/verification` withdraws a pending request. Only staff can open pending images. Each view is audited.
+- `GET /people/:id/network?list=followers` or `list=following` paginates visible member profiles. `PUT /people/:id/rating` takes an integer `stars` between 1 and 5 and optional `note`. The feedback view prefers a completed mentoring review from the same author.
 
 ## Settings
 
@@ -113,11 +131,12 @@ Run `npm run openapi` after changing routes. `docs/openapi.json` describes the r
 | `FILE_KEY` | Exactly 32 random bytes encoded as 64 hex characters. Back it up securely. Losing it makes the uploaded files unreadable. |
 | `UPLOAD_DIR` | Writable private filesystem directory. The development default is `./storage`. |
 | `SMTP_URL`, `MAIL_FROM` | Verified mail transport and sender. Both are required for production. Local fallback is `.local/mail/`. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Server-only SMS account, authentication token and sending number. Without them, phone codes go to the local outbox in development. Production fails closed. |
 | `TRUST_PROXY` | Set to `1` only behind a single trusted hop that overwrites forwarded IPs. Leave at `0` for direct access. |
 | `NX_UID`, `NX_GID` | Optional Linux user and group for the local Compose app service. |
 
 ## Authentication and storage details
 
-Passwords use bcrypt with cost 12 outside the automated server tests. Registration requires at least 12 characters with a 72-byte maximum. Email confirmation and reset tokens have 30-minute lifetimes. The database stores token digests. Access tokens last 15 minutes. Session refresh secrets rotate within a 14-day session. Replaying a spent refresh token invalidates that session. Switching roles invalidates the previous generation. Signing out everywhere invalidates the account's sessions.
+Passwords use bcrypt with cost 12 outside the automated server tests. Registration requires at least 12 characters with a 72-byte maximum. Email confirmation and reset tokens have 30-minute lifetimes. The database stores token digests. Access tokens last 15 minutes. Session refresh secrets rotate within a 14-day session. Replaying a spent refresh token invalidates that session. Signing out everywhere invalidates the account's sessions.
 
-Uploads accept one JPEG, PNG or WebP of at most 5 MiB and 24 megapixels. The server decodes, resizes and encodes a fresh WebP. Images are encrypted at rest with AES-256-GCM using a random nonce and a deployment-specific key. The server can decrypt them. This is server-managed storage. Chat text is ordinary database content. Protect database backups and transport accordingly. Revocation can stop future access but cannot remove a screenshot or a file already copied.
+Standard uploads accept one image. Verification accepts up to four images. Each must be a JPEG, PNG or WebP of at most 5 MiB and 24 megapixels. Encrypted verification images use temporary database rows. Other encrypted images use private file storage. The server decodes, resizes and encodes a fresh WebP. Images are encrypted at rest with AES-256-GCM using a random nonce and a deployment-specific key. The server can decrypt them. This is server-managed storage. Chat text is ordinary database content. Protect database backups and transport accordingly. Revocation can stop future access but cannot remove a screenshot or a file already copied.

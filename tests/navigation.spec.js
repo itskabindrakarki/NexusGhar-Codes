@@ -4,7 +4,7 @@ async function login(page, account = 'mira', role = 'general') {
   await page.goto('/login/' + role)
   await page.getByLabel('Email', { exact: true }).fill(account + '@example.test')
   await page.getByLabel('Password', { exact: true }).fill(process.env.NX_UI_PASSWORD)
-  await page.getByRole('button', { name: /log in as/i }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(
     page.getByRole('heading', { name: role === 'admin' ? 'Platform overview' : 'Community feed' })
   ).toBeVisible()
@@ -204,7 +204,8 @@ for (const role of ['general', 'mentor', 'investor']) {
         await expect(
           page.locator('a[href="/mine"],a[href="/members"],a[href="/workspace"]')
         ).toHaveCount(0)
-      await expect(page.locator('.top nav a')).toHaveCount(4)
+      await expect(page.locator('.top nav a')).toHaveCount(5)
+      await expect(explore.getByRole('link', { name: 'Community', exact: true })).toBeVisible()
     }
     await check()
     await expect(

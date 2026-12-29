@@ -69,6 +69,8 @@ const demo = [
     'Hosted founder pitch reviews',
     'Early-stage investing',
   ],
+  ['verifyme', 'Test Applicant', 'general', 'Test', 'Pokhara', [], []],
+  ['applicant', 'Applicant', 'mentor', 'Test', 'Pokhara', [], []],
   ['admin', 'Demo Administrator', 'admin', 'Staff', 'Kathmandu', [], []],
 ]
 try {
@@ -123,6 +125,8 @@ try {
             : 'I help small teams test ideas and build products across Nepal.',
         ]
       )
+      if (['applicant', 'verifyme'].includes(slug))
+        await q.rows("update profiles set status='new' where id=$1", [p.id])
       people[slug] = p.id
     }
     for (const [slug, name, cat, city, summary, title, terms] of [

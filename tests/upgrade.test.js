@@ -83,3 +83,68 @@ for (const full of [true, false])
       }
     }
   )
+
+test('Upgrade separates existing profiles, retains activity and revokes only moved sessions', async () => {
+  const conn = new pg.Client({ connectionString: url })
+  await conn.connect()
+  try {
+    const schema = 'upgrade_' + randomBytes(10).toString('hex')
+    await conn.query('BEGIN')
+    await conn.query('create schema ' + schema)
+    await conn.query('set local search_path to ' + schema)
+    for (const file of [
+      '001_core',
+      '002_profile_photos',
+      '003_real_accounts',
+      '004_profile_details',
+      '005_workspace_resources',
+    ])
+      await conn.query(await sql(file))
+    const {
+      rows: [account],
+    } = await conn.query(
+      "insert into accounts(email,password_hash,verified_at) values('multiple@example.test','test only',now()) returning id"
+    )
+    const { rows: profiles } = await conn.query(
+      `insert into profiles(account_id,name,role,status) values
+    ($1,'First','general','approved'),($1,'Second','mentor','approved'),($1,'Third','investor','pending') returning id`,
+      [account.id]
+    )
+    await conn.query("insert into posts(author_id,body,kind) values($1,'Retain me','Update')", [
+      profiles[1].id,
+    ])
+    await conn.query(
+      "insert into sessions(id,profile_id,refresh_hash,expires_at) select gen_random_uuid(),id,'test'||id,now()+interval '1 hour' from profiles"
+    )
+    await conn.query(await sql('006_member_accounts'))
+    const { rows: members } = await conn.query(
+      'select p.id,p.status,p.account_id,a.legacy_owner,a.suspended,a.email,s.revoked_at from profiles p join accounts a on a.id=p.account_id join sessions s on s.profile_id=p.id order by p.id'
+    )
+    assert.equal(members.length, 3)
+    assert.equal(members[0].account_id, account.id)
+    assert.equal(members[0].email, 'multiple@example.test')
+    assert.equal(members[0].revoked_at, null)
+    assert.equal(new Set(members.map((m) => m.account_id)).size, 3)
+    for (const held of members.slice(1)) {
+      assert.equal(held.legacy_owner, account.id)
+      assert.equal(held.email, null)
+      assert.ok(held.suspended && held.revoked_at)
+    }
+    assert.equal(members[1].status, 'approved')
+    assert.equal(members[2].status, 'rejected')
+    assert.equal(
+      (await conn.query('select author_id from posts')).rows[0].author_id,
+      profiles[1].id
+    )
+    assert.equal((await conn.query('select id from directory')).rowCount, 1)
+    await assert.rejects(
+      conn.query("insert into profiles(account_id,name,role) values($1,'Duplicate','mentor')", [
+        account.id,
+      ]),
+      { code: '23505' }
+    )
+  } finally {
+    await conn.query('ROLLBACK')
+    await conn.end()
+  }
+})

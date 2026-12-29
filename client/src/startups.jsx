@@ -41,6 +41,7 @@ import {
   Filter,
   npr,
 } from './ui'
+import { Composer, Post } from './social'
 export { Workspace } from './workspace'
 const kinds = ['Co-founder', 'Team member', 'Employee', 'Project contributor'],
   pays = ['Paid', 'Equity only', 'Pay + equity']
@@ -675,6 +676,32 @@ function Opening({ o, owner, member }) {
     </section>
   )
 }
+function StartupUpdates({ venture, owner }) {
+  const [offset, page] = useState(0)
+  const [open, setOpen] = useState(false)
+  const rows = useData('/posts?startup=' + venture.id + '&offset=' + offset)
+  if (!owner && !offset && rows.data?.length === 0) return null
+  return (
+    <section aria-label="Startup updates" className="stack ventureUpdates">
+      <div className="row between">
+        <h2>Startup updates</h2>
+        {owner && <button onClick={() => setOpen(true)}>Share update</button>}
+      </div>
+      <Result
+        state={rows}
+        empty={
+          offset ? 'No more updates.' : 'Share your first milestone with this startup’s audience.'
+        }
+      >
+        {(list) => list.map((p) => <Post key={p.id} post={p} inStartup />)}
+      </Result>
+      <Pager offset={offset} size={rows.data?.length} change={page} />
+      {open && (
+        <Composer venture={venture} close={() => setOpen(false)} onPublish={() => page(0)} />
+      )}
+    </section>
+  )
+}
 export function Project() {
   const { id } = useParams(),
     { me, run } = useApp(),
@@ -896,6 +923,9 @@ export function Project() {
                   ))}
                 </div>
                 {!s.openings.length && <p>No roles listed.</p>}
+                {s.visibility === 'public' && (
+                  <StartupUpdates key={s.id} venture={s} owner={owner} />
+                )}
               </>
             )}
             {modal === 'role' ? (

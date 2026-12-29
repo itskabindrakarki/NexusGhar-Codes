@@ -34,13 +34,13 @@ Replace the example email with one you control. Run the admin command only when 
 The Dockerfile builds static assets and installs runtime dependencies in a non-root image. In this example `/etc/nexusghar/runtime.env` is a protected file outside the project, `HOST=0.0.0.0` inside the container, `PORT=4100`, and `UPLOAD_DIR=/app/storage`. Use a database address reachable from the container. Container loopback does not reach a database on the host. The example assumes one app host, a named volume and a trusted external HTTPS proxy.
 
 ```sh
-docker build -t nexusghar:0.2.2 .
-docker run --rm --env-file /etc/nexusghar/runtime.env nexusghar:0.2.2 node database/migrate.js
+docker build -t nexusghar:0.3.0 .
+docker run --rm --env-file /etc/nexusghar/runtime.env nexusghar:0.3.0 node database/migrate.js
 docker volume create nexusghar-private
 docker run -d --name nexusghar-pilot --init --restart unless-stopped \
   --env-file /etc/nexusghar/runtime.env \
   -p 127.0.0.1:4100:4100 \
-  -v nexusghar-private:/app/storage nexusghar:0.2.2
+  -v nexusghar-private:/app/storage nexusghar:0.3.0
 docker exec -it nexusghar-pilot npm run admin -- staff@example.org "Pilot administrator"
 curl --fail http://127.0.0.1:4100/ready
 ```
@@ -51,9 +51,19 @@ The database migration container needs schema permissions. The running app can h
 
 - Adapt `infra/nginx.conf` to your domain and certificate paths. Install it in the host's Nginx configuration, check with `nginx -t`, then reload the proxy. Arrange automatic certificate renewal and a reload hook. Schedule a renewal rehearsal with your chosen certificate provider.
 - Keep port 4100 private. Set `TRUST_PROXY=1` only for the single proxy in this example. It overwrites the source IP header. If a separate CDN is introduced, review the trusted proxy chain and rate-limit configuration.
-- HTTPS is needed for production cookies. The proxy limit of 6 MiB allows multipart overhead for a single 5 MiB image. Keep the API and client under the same public origin.
+- Production cookies require HTTPS. The 21 MiB proxy limit allows four 5 MiB identity images and multipart overhead. Standard uploads remain limited to one 5 MiB image. Serve the API and interface on the same origin.
 - `GET /health` checks the process. `GET /ready` checks that the profile table can be queried. Verify migrations, upload permissions and mail independently. Alert on failed readiness, 5xx and 429 spikes, request latency, email failures, connection pool saturation, disk use and the age of the last restorable backup.
 - Correlate failures using `X-Request-Id`. Exclude credentials, tokens, cookies, evidence, message bodies and financial data from logs. Rotate logs and restrict audit access.
+
+## Mobile delivery and private identity review
+
+Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` on the API server to enable phone verification and recovery. Use an SMS-capable sender that supports the intended destinations. Test with a number you control and configure destination limits, cost alerts and abuse monitoring. A successful provider response only indicates acceptance for delivery. Never include secrets or codes in logs or browser bundles.
+
+Use fictional images until staff access, consent, incident response, deletion and backup retention have been reviewed. Restrict administrators to trained reviewers. Keep identifying numbers out of review notes and support tickets. Check the portrait and at least one ID before approving. Review logs record the reviewer and image category. Separate evidence of professional qualifications from the identity decision. The application performs manual review only.
+
+Verification images are encrypted with the server file key inside PostgreSQL. The active app removes the images on approval, rejection or withdrawal. Access expires after seven days. The cleanup runs on startup and hourly, so a stopped server delays physical cleanup. Monitor for failed cleanup jobs. Backups can retain images beyond live deletion. Use encrypted, access-controlled backups with limited retention, protect the key separately and run cleanup before serving a restored database.
+
+Before migration 006, back up existing data and stop older application instances. Rehearse the upgrade on a separate restore. Inform holders of additional roles to activate them with fresh contacts. Confirm that pre-upgrade pending requests are resubmitted. Never run the older account-switching server against the upgraded database.
 
 ## Backup
 
@@ -100,8 +110,8 @@ For an application-only regression, keep the prior tested image or release direc
 ## Pilot readiness checks
 
 - Load the homepage anonymously and check that a private solution cannot be retrieved by a second member.
-- Register, receive an email, verify, sign in and reset a password. Confirm the retired session loses access.
-- Use a real administrator account to approve a test specialist. Check the decision and its audit entry.
+- Verify both registration channels, sign-in, resend and password recovery using contacts you control. Check duplicate contacts across roles. Confirm that a disabled SMS sender produces a safe error.
+- Use a real administrator account with fictional test images to review a specialist. Check denial, resubmission, approval, expiry, withdrawal and revocation. Confirm images become inaccessible and audit entries remain.
 - Accept a team role and confirm membership. Remove the member and retry their old workspace link.
 - Create a mentoring connection. Confirm a meeting and check both Nepal-time calendars.
 - Check that a prospective investor sees only the intended startup. Share an image, revoke it and request the file again from the investor account.

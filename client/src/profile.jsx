@@ -109,13 +109,17 @@ function MemberHeader({ p, own, edit, tab, ready }) {
                 {p.city}
               </span>
             )}
-            {p.followers != null && (
-              <span>
+            {ready && p.followers != null && (
+              <button className="networkLink" onClick={() => edit({ kind: 'followers' })}>
                 <Users />
                 {p.followers} {p.followers === 1 ? 'follower' : 'followers'}
-              </span>
+              </button>
             )}
-            {p.following_count != null && <span>{p.following_count} following</span>}
+            {ready && p.following_count != null && (
+              <button className="networkLink" onClick={() => edit({ kind: 'following' })}>
+                {p.following_count} following
+              </button>
+            )}
             {mentor && !!p.review_count && (
               <Link to="?tab=overview#mentor-reviews">
                 <Star /> {p.rating} ({p.review_count})
@@ -129,6 +133,12 @@ function MemberHeader({ p, own, edit, tab, ready }) {
               <button className="primary" onClick={() => edit({ kind: 'profile' })}>
                 <Pencil /> Edit profile
               </button>
+              {ready && (
+                <Link className="btn pf-message" to="/messages">
+                  <MessageSquareText />
+                  Messages
+                </Link>
+              )}
               <button
                 title="Account verification"
                 aria-label="Account verification"
@@ -142,7 +152,17 @@ function MemberHeader({ p, own, edit, tab, ready }) {
             </>
           ) : (
             <>
+              <Link className="btn pf-message" to={'/messages/p' + p.id}>
+                <MessageSquareText />
+                Message
+              </Link>
               <Reach p={p} />
+              {mentor && (
+                <button onClick={() => edit({ kind: 'rating' })}>
+                  <Star />
+                  {p.my_rating ? 'Edit rating' : 'Rate mentor'}
+                </button>
+              )}
               <Action
                 to={'/people/' + p.id + '/follow'}
                 body={{ on: !p.following }}
@@ -480,7 +500,10 @@ function Overview({ p, own, edit }) {
           </div>
           {p.reviews.map((review, i) => (
             <article className="pf-review" key={i}>
-              <b>{review.name}</b>
+              <Link to={'/people/' + review.id}>
+                <b>{review.name}</b>
+              </Link>
+              <small>{review.mentored ? 'Completed mentorship' : 'Community rating'}</small>
               <strong>
                 <Star /> {review.stars}/5
               </strong>
@@ -689,6 +712,94 @@ function Activity({ p, tab, own, go }) {
     </div>
   )
 }
+function NetworkList({ kind, p, close }) {
+  const [offset, set] = useState(0)
+  const { me } = useApp()
+  const rows = useData('/people/' + p.id + '/network?list=' + kind + '&offset=' + offset)
+  return (
+    <Modal title={kind === 'followers' ? 'Followers' : 'Following'} close={close}>
+      <small>
+        {p.name} · {kind === 'followers' ? p.followers : p.following_count}
+      </small>
+      <Result
+        state={rows}
+        empty={kind === 'followers' ? 'No followers yet.' : 'No profiles followed yet.'}
+      >
+        {(list) =>
+          list.map((item) => (
+            <Link
+              className="networkPerson"
+              key={item.id}
+              to={item.id === me.id ? '/profile' : '/people/' + item.id}
+              onClick={close}
+            >
+              <Avatar p={item} />
+              <span>
+                <b>{item.name}</b>
+                <small>
+                  {roles[item.role]}
+                  {item.heading ? ' · ' + item.heading : ''}
+                </small>
+              </span>
+              <ChevronRight />
+            </Link>
+          ))
+        }
+      </Result>
+      <Pager offset={offset} size={rows.data?.length} change={set} />
+    </Modal>
+  )
+}
+function RateMentor({ p, close }) {
+  const { run } = useApp()
+  const [stars, set] = useState(p.my_rating?.stars || 0)
+  const [busy, setBusy] = useState(false)
+  return (
+    <Modal title="Rate mentor" close={close}>
+      <div className="row">
+        <Avatar p={p} />
+        <strong>{p.name}</strong>
+      </div>
+      <form
+        className="stack"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setBusy(true)
+          const note = new FormData(e.currentTarget).get('note')
+          await run('/people/' + p.id + '/rating', 'put', { stars, note }, 'Rating saved', close)
+          setBusy(false)
+        }}
+      >
+        <div role="group" aria-label="Rating" className="mentorStars">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-label={n + ' stars'}
+              aria-pressed={stars === n}
+              onClick={() => set(n)}
+            >
+              <Star fill={n <= stars ? 'currentColor' : 'none'} />
+            </button>
+          ))}
+          <b>{stars ? stars + ' / 5' : 'Choose a rating'}</b>
+        </div>
+        <label>
+          What was helpful? (optional)
+          <textarea name="note" maxLength={800} defaultValue={p.my_rating?.note || ''} />
+        </label>
+        <small>
+          Your name, rating and feedback will be visible to members. You can update your rating
+          later.
+        </small>
+        <button disabled={!stars || busy} className="primary">
+          {p.my_rating ? 'Update rating' : 'Submit rating'}
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
 export function Profile() {
   const { id } = useParams(),
     { me, ready } = useApp(),
@@ -700,6 +811,7 @@ export function Profile() {
   const [modal, edit] = useState(null),
     close = () => edit(null)
   const location = useLocation()
+  useEffect(() => edit(null), [pid])
   const requested = params.get('tab')
   const tab = ready && Object.hasOwn(sections, requested) ? requested : 'overview'
   useEffect(() => {
@@ -739,6 +851,12 @@ export function Profile() {
         <Startups {...{ p, own }} />
       ) : (
         <Activity key={tab} {...{ p, tab, own }} go={(tab) => setParams({ tab })} />
+      )}
+      {['followers', 'following'].includes(modal?.kind) && (
+        <NetworkList p={p} kind={modal.kind} close={close} />
+      )}
+      {modal?.kind === 'rating' && !own && p.role === 'mentor' && (
+        <RateMentor p={p} close={close} />
       )}
       {own && modal?.kind === 'profile' && <EditProfile start={modal.start} close={close} />}
       {own && modal?.kind === 'photo' && <PhotoEditor close={close} />}

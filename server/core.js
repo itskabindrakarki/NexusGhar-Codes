@@ -45,7 +45,7 @@ export async function current(q, req) {
     need(false, 401, 'Please sign in again.')
   }
   const me = await q.one(
-    `select p.*,a.email,a.plan,s.id sid,s.generation from sessions s join profiles p on p.id=s.profile_id join accounts a on a.id=p.account_id
+    `select p.*,a.email,a.phone,a.plan,s.id sid,s.generation from sessions s join profiles p on p.id=s.profile_id join accounts a on a.id=p.account_id
  where s.id=$1 and s.generation=$2 and s.profile_id=$3 and s.revoked_at is null and s.expires_at>now() and not a.suspended and a.verified_at is not null for share of s`,
     [j.sid, j.g, j.sub]
   )
@@ -54,7 +54,7 @@ export async function current(q, req) {
 }
 export const spec = {
   openapi: '3.1.0',
-  info: { title: 'NexusGhar API', version: '0.2.2' },
+  info: { title: 'NexusGhar API', version: '0.3.0' },
   servers: [{ url: '/api/v1' }],
   paths: {},
   components: {
@@ -93,11 +93,20 @@ export function endpoints(api) {
           },
         },
       }
-    if (extra.length)
-      desc.requestBody.content['multipart/form-data'].schema.properties.file = {
-        type: 'string',
-        format: 'binary',
-      }
+    if (extra.length) {
+      const schema = desc.requestBody.content['multipart/form-data'].schema
+      const binary = { type: 'string', format: 'binary' }
+      if (path === '/me/verification') {
+        const ids = ['citizenship', 'passport', 'license']
+        for (const key of ['portrait', ...ids]) schema.properties[key] = binary
+        schema.required = ['portrait']
+        schema.anyOf = ids.map((key) => ({ required: [key] }))
+      } else schema.properties.file = binary
+    } else if (body) {
+      const schema = desc.requestBody.content['application/json'].schema
+      if (schema.properties?.email && schema.properties?.phone)
+        schema.oneOf = [{ required: ['email'] }, { required: ['phone'] }]
+    }
     ;(spec.paths[key] ??= {})[method] = desc
     api[method](path, ...extra, async (req, res) => {
       const params = Object.fromEntries(

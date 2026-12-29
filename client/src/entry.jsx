@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Compass, ArrowRight, Users, GraduationCap, TrendingUp } from 'lucide-react'
+import {
+  Mail,
+  Smartphone,
+  Compass,
+  ArrowRight,
+  Users,
+  GraduationCap,
+  TrendingUp,
+} from 'lucide-react'
 import { useApp, roles, call, useData, Form, Result, Tabs } from './ui'
 export function Logo() {
   return (
@@ -184,58 +192,156 @@ export function Home() {
     </div>
   )
 }
+const pinField = [
+  'code',
+  'Six-digit code',
+  'text',
+  false,
+  { pattern: '[0-9]{6}', inputMode: 'numeric', maxLength: 6, autoComplete: 'one-time-code' },
+]
+const newPassword = [
+  'password',
+  'Password · 12 or more characters',
+  'password',
+  false,
+  { minLength: 12, maxLength: 72, autoComplete: 'new-password' },
+]
+function LocalCode() {
+  return (
+    <small className="outbox">
+      Local delivery is on. Open the latest <code>*-code.txt</code> for this contact in{' '}
+      <code>.local/mail</code> on the server.
+    </small>
+  )
+}
+export function RecoverRole({ items, close }) {
+  const { reload, say } = useApp()
+  const [step, set] = useState()
+  if (!items?.length) return null
+  return (
+    <details className="oldRoles">
+      <summary>Recover previous profiles ({items.length})</summary>
+      <div className="stack">
+        <p>
+          Each role now has a separate login. Keep your work by verifying an unused email or phone
+          number for each previous profile.
+        </p>
+        {step ? (
+          <>
+            <p>{step.message}</p>
+            {step.delivery === 'local' && <LocalCode />}
+            <Form
+              key="confirm"
+              fields={[pinField, newPassword]}
+              submit="Activate separate account"
+              save={async (v) => {
+                await call('/me/recover-profile', 'post', { ...step.request, ...v })
+                await reload()
+                close()
+                say('Profile recovered. Sign out to use its new login.')
+              }}
+            />
+            <button onClick={() => set(null)}>Use another contact</button>
+          </>
+        ) : (
+          <Form
+            key="choose"
+            fields={[
+              [
+                'profile',
+                'Previous profile',
+                items.map((i) => [i.id, roles[i.role] + ' · ' + i.name]),
+              ],
+              ['contact', 'New email or phone number'],
+            ]}
+            submit="Send confirmation code"
+            save={async (v) => {
+              const value = v.contact.trim(),
+                request = { profile: +v.profile, [value.includes('@') ? 'email' : 'phone']: value }
+              set({ ...(await call('/me/recover-profile', 'post', request)), request })
+            }}
+          />
+        )}
+      </div>
+    </details>
+  )
+}
 export function Entry({ mode }) {
-  const { role: pick = 'general' } = useParams(),
-    role =
-      Object.hasOwn(roles, pick) && !(pick === 'admin' && mode === 'register') ? pick : 'general'
-  const { login } = useApp(),
-    [sent, set] = useState(null)
-  const reg = mode === 'register',
-    admin = role === 'admin',
+  const { role: pick = 'general' } = useParams()
+  const role =
+    Object.hasOwn(roles, pick) && !(pick === 'admin' && mode === 'register') ? pick : 'general'
+  const admin = role === 'admin',
+    register = mode === 'register',
     signin = mode === 'login',
-    byEmail = ['forgot', 'resend'].includes(mode)
-  const [code] = useState(() => window.location.hash.slice(1))
-  const waitingForLink = sent && (reg || byEmail)
-  const resetLink = mode === 'forgot'
-  const localDelivery = sent?.delivery === 'local'
+    contactOnly = mode === 'forgot' || mode === 'resend'
+  const { login } = useApp()
+  const [method, select] = useState(
+    !admin && new URLSearchParams(window.location.search).get('via') === 'phone' ? 'phone' : 'email'
+  )
+  const [sent, set] = useState(null),
+    [token] = useState(() => window.location.hash.slice(1))
+  const mobile = method === 'phone',
+    via = mobile ? '?via=phone' : ''
+  const reset = mode === 'forgot',
+    purpose = reset ? 'reset' : 'verify'
   const title = {
-    register: 'Create your account',
     login: admin ? 'Admin login' : 'Welcome back',
+    register: 'Create your account',
     forgot: 'Reset your password',
-    resend: 'Resend verification email',
+    resend: 'Resend verification',
     verify: 'Verify email',
     reset: 'Set a new password',
   }[mode]
   const fields = [
-    ...(reg ? [['name', 'Full name']] : []),
-    ...(byEmail || reg || signin ? [['email', 'Email', 'email']] : []),
-    ...(!byEmail && mode !== 'verify'
+    ...(register
+      ? [['name', 'Full name', 'text', false, { autoComplete: 'name', maxLength: 90 }]]
+      : []),
+    ...(register || signin || contactOnly
+      ? [
+          mobile
+            ? [
+                'phone',
+                'Phone number',
+                'tel',
+                false,
+                { autoComplete: 'tel', placeholder: '98XXXXXXXX or +977…', maxLength: 32 },
+              ]
+            : [
+                'email',
+                'Email',
+                'email',
+                false,
+                { autoComplete: 'email', placeholder: 'you@example.com' },
+              ],
+        ]
+      : []),
+    ...(signin
       ? [
           [
             'password',
-            signin ? 'Password' : 'Password · 12 or more characters',
+            'Password',
             'password',
             false,
-            {
-              minLength: signin ? 1 : 12,
-              maxLength: 72,
-              autoComplete: signin ? 'current-password' : 'new-password',
-            },
+            { autoComplete: 'current-password', maxLength: 72 },
           ],
         ]
-      : []),
+      : register || mode === 'reset'
+        ? [newPassword]
+        : []),
   ]
+  const success = () => set({ done: true, message: 'All set. You can now sign in.' })
   async function submit(v) {
-    if (signin) return login(await call('/auth/login', 'post', { ...v, role }))
-    const u = { forgot: 'send-reset', resend: 'send-verify' }[mode] || mode
-    const data = await call('/auth/' + u, 'post', {
+    if (signin)
+      return login(await call('/auth/login', 'post', { ...v, ...(admin ? { role: 'admin' } : {}) }))
+    const result = await call('/auth/' + (contactOnly ? 'send-' + purpose : mode), 'post', {
       ...v,
-      ...(reg ? { role } : !byEmail ? { token: code } : {}),
+      ...(register ? { role } : contactOnly ? {} : { token }),
     })
-    set({ ...data, message: data.message || 'All set. You can now sign in.' })
+    if (!register && !contactOnly) success()
+    else set({ ...result, phone: v.phone })
   }
   return (
-    <main className="entry">
+    <main className="entry gate">
       <aside>
         <Logo />
         <h1>
@@ -246,18 +352,32 @@ export function Entry({ mode }) {
       </aside>
       <div>
         <section className="stack">
-          <Link to="/" className="accent">
+          <Link className="accent" to="/">
             ← Homepage
           </Link>
+          {!sent && !admin && (signin || register) && (
+            <nav aria-label="Account access" className="accessTabs">
+              <Link to={'/login' + via} aria-current={signin ? 'page' : undefined}>
+                Sign in
+              </Link>
+              <Link to={'/register/' + role + via} aria-current={register ? 'page' : undefined}>
+                Sign up
+              </Link>
+            </nav>
+          )}
           <h1>
-            {waitingForLink
-              ? resetLink
-                ? 'Reset your password'
-                : 'Verify your email'
+            {sent?.done
+              ? mode === 'reset' || reset
+                ? 'Password updated'
+                : mobile
+                  ? 'Phone verified'
+                  : 'Email verified'
               : sent
-                ? mode === 'verify'
-                  ? 'Email verified'
-                  : 'Password updated'
+                ? mobile
+                  ? 'Enter your code'
+                  : reset
+                    ? 'Reset your password'
+                    : 'Verify your email'
                 : title}
           </h1>
           {sent ? (
@@ -265,55 +385,59 @@ export function Entry({ mode }) {
               <p className="notice" role="status">
                 {sent.message}
               </p>
-              {waitingForLink && (
+              {!sent.done && (
                 <>
-                  {localDelivery && (
-                    <section className="outbox stack">
-                      <strong>Local setup in VS Code</strong>
-                      <ol>
-                        <li>
-                          Open the project folder <code>.local/mail</code>.
-                        </li>
-                        <li>
-                          Find the newest <code>{resetLink ? '*-reset.txt' : '*-verify.txt'}</code>{' '}
-                          for your email address.
-                        </li>
-                        <li>
-                          Open the full link in your browser and{' '}
-                          {resetLink ? 'choose your new password.' : 'select Verify email.'}
-                        </li>
-                      </ol>
+                  {mobile ? (
+                    <>
+                      {sent.delivery === 'local' && <LocalCode />}
+                      <Form
+                        key="code"
+                        fields={[pinField, ...(reset ? [newPassword] : [])]}
+                        submit={reset ? 'Set password' : 'Verify phone'}
+                        save={async (v) => {
+                          await call('/auth/phone-' + purpose, 'post', { ...v, phone: sent.phone })
+                          success()
+                        }}
+                      />
                       <small>
-                        Only the operator of this computer can open those files. Email delivery is
-                        off.
+                        Codes expire in 10 minutes. Wait one minute before requesting a new code.
                       </small>
-                    </section>
+                    </>
+                  ) : (
+                    <>
+                      {sent.delivery === 'local' && (
+                        <section className="outbox stack">
+                          <strong>Local setup in VS Code</strong>
+                          <p>
+                            Open <code>.local/mail</code> and find the latest{' '}
+                            <code>{reset ? '*-reset.txt' : '*-verify.txt'}</code> file for your
+                            address. Open the full link in your browser.
+                          </p>
+                        </section>
+                      )}
+                      <small>Use the newest link within 30 minutes. Keep it private.</small>
+                    </>
                   )}
-                  <small>
-                    Links expire after 30 minutes. Use the newest link and keep it private.
-                  </small>
                   <Link
                     className="accent"
-                    to={(resetLink ? '/forgot/' : '/resend/') + role}
+                    to={(reset ? '/forgot/' : '/resend/') + role + via}
                     onClick={() => set(null)}
                   >
-                    {resetLink ? 'Request another reset link' : 'Resend verification'}
+                    {mobile
+                      ? 'Request a new code'
+                      : reset
+                        ? 'Request another reset link'
+                        : 'Resend verification'}
                   </Link>
                 </>
               )}
-              <Link className="primary" to={'/login/' + role}>
-                Log in
+              <Link className="primary" to={'/login/' + role + via}>
+                Sign in
               </Link>
             </>
           ) : (
             <>
-              {mode === 'verify' && (
-                <p>
-                  Confirm your address to finish setting up your {roles[role].toLowerCase()}{' '}
-                  account.
-                </p>
-              )}
-              {!admin && (reg || signin) && (
+              {register && (
                 <>
                   <div className="choice">
                     {Object.entries(roles)
@@ -323,8 +447,9 @@ export function Entry({ mode }) {
                         return (
                           <Link
                             key={k}
-                            className={k === role ? 'selected' : ''}
-                            to={'/' + mode + '/' + k}
+                            className={role === k ? 'selected' : ''}
+                            aria-current={role === k ? 'page' : undefined}
+                            to={'/register/' + k + via}
                           >
                             <Icon />
                             {v}
@@ -332,46 +457,56 @@ export function Entry({ mode }) {
                         )
                       })}
                   </div>
-                  <p>
+                  <small>
                     {role === 'general'
-                      ? 'Create a startup, join a team or explore with one account.'
-                      : 'Mentor and investor profiles require approval before connecting.'}
-                  </p>
+                      ? 'Start a venture or join a team.'
+                      : 'Approval is required before you can connect.'}{' '}
+                    Each email or phone number can have one role.
+                  </small>
                 </>
               )}
+              {mode === 'verify' && <p>Confirm your email to finish setting up your account.</p>}
+              {!admin && (register || signin || contactOnly) && (
+                <div role="group" aria-label="Contact method" className="methodTabs">
+                  <button aria-pressed={!mobile} onClick={() => select('email')}>
+                    <Mail /> Email
+                  </button>
+                  <button aria-pressed={mobile} onClick={() => select('phone')}>
+                    <Smartphone /> Phone
+                  </button>
+                </div>
+              )}
               <Form
+                key={method}
                 fields={fields}
                 save={submit}
                 submit={
                   signin
-                    ? 'Log in as ' + roles[role].toLowerCase()
-                    : reg
+                    ? 'Sign in'
+                    : register
                       ? 'Create account'
-                      : byEmail
-                        ? 'Send email'
+                      : contactOnly
+                        ? mobile
+                          ? 'Send code'
+                          : 'Send email'
                         : title
                 }
               />
               {mode === 'verify' && (
-                <Link className="accent" to={'/resend/' + role}>
-                  Request a new verification link
-                </Link>
+                <Link to={'/resend/' + role}>Request a new verification link</Link>
               )}
               {signin && (
                 <div className="row between">
-                  <Link to={'/forgot/' + role}>Forgot password?</Link>
-                  <Link to={'/resend/' + role}>Resend verification</Link>
+                  <Link to={'/forgot/' + role + via}>Forgot password?</Link>
+                  {!admin && <Link to={'/resend/' + role + via}>Resend verification</Link>}
                 </div>
               )}
-              {!admin && (
-                <Link className="accent" to={(signin ? '/register/' : '/login/') + role}>
-                  {signin ? 'Create a new account' : 'Already registered? Log in'}
-                </Link>
-              )}
-              {signin && (
-                <Link to={admin ? '/login' : '/login/admin'}>
+              {signin ? (
+                <Link className="staffLink" to={admin ? '/login' : '/login/admin'}>
                   {admin ? 'Member login' : 'Admin login'}
                 </Link>
+              ) : (
+                !register && <Link to={'/login/' + role + via}>Back to sign in</Link>
               )}
             </>
           )}

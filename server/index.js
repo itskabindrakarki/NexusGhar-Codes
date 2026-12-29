@@ -15,6 +15,8 @@ import { startupRoutes } from './startups.js'
 import { teamRoutes } from './teams.js'
 import { workspaceRoutes } from './workspace.js'
 import { adminRoutes } from './admin.js'
+import { verificationRoutes, expireReviews } from './verification.js'
+import { inboxRoutes } from './inbox.js'
 export const app = express()
 app.disable('x-powered-by')
 if (env.TRUST_PROXY === '1') app.set('trust proxy', 1)
@@ -61,9 +63,24 @@ api.use(
   })
 )
 api.use(cookieParser(), express.json({ limit: '128kb' }))
+// Bound chargeable code requests per client, including requests for new contacts.
+api.use(
+  ['/auth/register', '/auth/send-verify', '/auth/send-reset', '/me/recover-profile'],
+  rateLimit({
+    windowMs: 3600000,
+    limit: 12,
+    skip: (req) =>
+      env.NODE_ENV === 'test' ||
+      !req.body?.phone ||
+      (Boolean(req.body?.code) && req.originalUrl.split('?')[0].endsWith('/me/recover-profile')),
+    message: { error: { message: 'Too many code requests. Please try again later.' } },
+  })
+)
 const route = endpoints(api)
 for (const mount of [
   authRoutes,
+  verificationRoutes,
+  inboxRoutes,
   networkRoutes,
   startupRoutes,
   teamRoutes,
@@ -115,6 +132,9 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: { code: status, message, requestId: req.id } })
 })
 if (import.meta.main) {
+  const expire = () => expireReviews().catch(() => console.error('Identity retention check failed'))
+  await expire()
+  setInterval(expire, 3600000).unref()
   const server = app.listen(+env.PORT || 4100, env.HOST || '127.0.0.1', () =>
     console.log('NexusGhar API listening on port', env.PORT || 4100)
   )

@@ -7,8 +7,45 @@ import { Post } from './social'
 import { AccountCharts } from './ViewChart'
 import { Emblem, Metrics, Panel, Quiet, Line, longDate, shortDate, dateInNepal } from './parts'
 import { Users, Rocket, ShieldCheck, Flag, History, Search } from 'lucide-react'
-import { Avatar, roles } from './ui'
+import { Avatar, roles, SecureImage } from './ui'
 
+function IdentityReview({ id }) {
+  const [open, set] = useState(false)
+  const path = '/admin/profiles/' + id
+  const rows = useData(open ? path + '/identity' : null)
+  const names = {
+    portrait: 'Passport-size photo',
+    citizenship: 'Citizenship certificate',
+    license: 'Driving licence',
+    passport: 'Passport',
+  }
+  return (
+    <div className="stack">
+      <button className="paleBtn" onClick={() => set(!open)}>
+        <ShieldCheck />
+        {open ? 'Hide private documents' : 'Review private documents'}
+      </button>
+      {open && (
+        <Result state={rows} empty="No current photos. Ask the applicant to resubmit.">
+          {(list) => (
+            <>
+              <small>
+                Private · access is logged. Do not copy, share or save these images. Expires{' '}
+                {fmt(list[0].expires_at)}.
+              </small>
+              {list.map((item) => (
+                <figure className="idProof" key={item.kind}>
+                  <figcaption>{names[item.kind]}</figcaption>
+                  <SecureImage src={path + '/proof?kind=' + item.kind} alt={names[item.kind]} />
+                </figure>
+              ))}
+            </>
+          )}
+        </Result>
+      )}
+    </div>
+  )
+}
 function ReviewLine({ u }) {
   return (
     <Line
@@ -85,7 +122,7 @@ function Records({ companies, users }) {
   const list = all.filter(
     (r) =>
       (!filter || (companies ? r.visibility : r.role) === filter) &&
-      [r.name, r.founder, r.city, r.category, r.email, r.status, r.stage]
+      [r.name, r.founder, r.city, r.category, r.email, r.phone, r.status, r.stage]
         .join(' ')
         .toLowerCase()
         .includes(text.toLowerCase().trim())
@@ -97,7 +134,7 @@ function Records({ companies, users }) {
         sub={
           companies
             ? 'Active startup listings, including restricted pages.'
-            : 'One row per profile. The overview counts each verified email once, by its first role.'
+            : 'One row per profile. The overview counts each verified account once.'
         }
       />
       <section className="card panel records">
@@ -106,7 +143,9 @@ function Records({ companies, users }) {
           <input
             type="search"
             aria-label="Search records"
-            placeholder={companies ? 'Search startups or founders' : 'Search names or emails'}
+            placeholder={
+              companies ? 'Search startups or founders' : 'Search names, emails or phone numbers'
+            }
             value={text}
             onChange={(e) => search(e.target.value)}
           />
@@ -139,7 +178,7 @@ function Records({ companies, users }) {
               key={r.id}
               icon={<Avatar p={{ id: r.id, name: r.name }} />}
               title={r.name}
-              sub={roles[r.role] + ' · ' + r.email}
+              sub={roles[r.role] + ' · ' + (r.email || r.phone)}
               after={
                 <>
                   <span className={'chip ' + r.status}>{r.status}</span>
@@ -325,9 +364,10 @@ export function Admin() {
                       <span className="tag">{u.status}</span>
                     </div>
                     <p>
-                      {u.email} · {u.heading}
+                      {u.email || u.phone} · {u.heading}
                     </p>
                     <p className="body">{u.evidence}</p>
+                    {u.status === 'pending' && <IdentityReview id={u.id} />}
                     {u.review_note && <small>Last review · {u.review_note}</small>}
                     <div className="row">
                       {(u.status === 'pending'

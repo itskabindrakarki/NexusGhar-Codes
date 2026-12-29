@@ -2,10 +2,11 @@ import { ChevronLeft, ChevronRight, Trash2, PanelsTopLeft } from 'lucide-react'
 import { AgendaRow, agendaItems } from './dashboards'
 import { shortDate } from './parts'
 import { useState, useEffect, useRef } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { MessageCircle, Send, CalendarDays, Plus } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Search, MessageCircle, Send, CalendarDays, Plus } from 'lucide-react'
 import {
   useApp,
+  roles,
   Avatar,
   call,
   useData,
@@ -186,214 +187,480 @@ export function Requests() {
     </div>
   )
 }
-export function Messages() {
-  const { id } = useParams(),
-    { me, connections, run, connectionState } = useApp(),
-    threads = connections.filter(messaging),
-    c = threads.find((x) => x.id === +id)
-  const [body, set] = useState(''),
-    [modal, show] = useState(null),
-    close = () => show(null)
-  const path = '/connections/' + id,
-    rows = useData(c ? path + '/messages' : null, 10000),
-    files = useData(c?.kind === 'investment' ? path + '/files' : null)
-  const bottom = useRef()
+const filters = { all: 'All', unread: 'Unread', requests: 'Requests', projects: 'Startups' }
+const avatar = (t) => (
+  <Avatar p={{ id: t.other_id, name: t.other_name, has_avatar: t.other_photo }} />
+)
+const context = (t) =>
+  t.kind === 'direct'
+    ? t.state === 'pending'
+      ? t.incoming
+        ? 'Message request'
+        : 'Request sent'
+      : roles[t.role]
+    : [t.name, t.title || types[t.kind]].filter(Boolean).join(' · ')
+function msgDate(ts, showTime = true) {
+  const date = new Date(ts)
+  const opts = { timeZone: 'Asia/Kathmandu' }
+  return new Intl.DateTimeFormat(
+    'en-GB',
+    showTime && dateKey(date) === day()
+      ? { ...opts, hour: '2-digit', minute: '2-digit' }
+      : { ...opts, day: 'numeric', month: 'short', year: showTime ? undefined : 'numeric' }
+  ).format(date)
+}
+function Threads({ id }) {
+  const [search, change] = useState(''),
+    [query, setQuery] = useState(''),
+    [role, setRole] = useState(''),
+    [filter, setFilter] = useState('all'),
+    [offset, page] = useState(0)
   useEffect(() => {
-    set('')
-    show(null)
-  }, [id])
-  const avatar = (t) => (
-    <Avatar p={{ id: t.other_id, name: t.other_name, has_avatar: t.other_photo }} />
-  )
-  useEffect(() => {
-    if (rows.data) {
-      bottom.current?.scrollIntoView({ block: 'nearest' })
-      if (rows.data.some((x) => x.author_id !== me.id && !x.read_at))
-        call(path + '/read', 'post').catch(() => {})
-    }
-  }, [rows.data?.[0]?.id])
+    const timer = setTimeout(() => {
+      setQuery(search.trim())
+      page(0)
+    }, 220)
+    return () => clearTimeout(timer)
+  }, [search])
+  const rows = useData('/inbox?' + new URLSearchParams({ q: query, filter, role, offset }), 12000)
   return (
-    <div className="stack">
-      <Heading title="Messages" sub="Only accepted connections can exchange messages." />
-      <div className="inbox">
-        <section className="card stack threads">
-          <h3>Conversations</h3>
-          {connectionState.error && <p>{connectionState.error}</p>}
-          {threads.map((t) => (
-            <Link
-              className={'thread ' + (c === t ? 'active' : '')}
-              key={t.id}
-              to={'/messages/' + t.id}
-            >
-              {avatar(t)}
-              <span>
-                <strong>{t.other_name}</strong> {t.unread > 0 && <b>({t.unread})</b>}
-                <small>
-                  {t.name} · {t.title || types[t.kind]}
-                </small>
-              </span>
-            </Link>
-          ))}
-          {!threads.length && (
-            <Link className="accent" to="/requests">
-              Check requests
-            </Link>
-          )}
-        </section>
-        {!c ? (
-          <section className="card pad stack quietChat">
-            <MessageCircle />
-            <h2>{threads.length ? 'Select a conversation' : 'Your conversations'}</h2>
-            <p>
-              {threads.length
-                ? 'Choose a person to open your messages.'
-                : 'Accept a request to start a private conversation.'}
-            </p>
-            <Link className="paleBtn" to="/requests">
-              View requests
-            </Link>
-          </section>
-        ) : (
-          <section className="card pad stack conversation">
-            <Link className="row chatPerson" to={'/people/' + c.other_id}>
-              {avatar(c)}
-              <div className="lineInfo">
-                <h2>{c.other_name}</h2>
-                <small>
-                  {c.name} · {c.title || types[c.kind]}
-                </small>
-              </div>
-            </Link>
-            <div className="row chatTools">
-              <button onClick={() => show('booking')}>
-                <CalendarDays />
-                Propose meeting
-              </button>
-              {me.role === 'mentor' && (
-                <button onClick={() => show('proposal')}>Send proposal</button>
-              )}
-              {c.kind === 'investment' && (
-                <>
-                  <button onClick={() => show('files')}>Shared files</button>
-                  {!['confirmed', 'under_review'].includes(c.deal) && (
-                    <button onClick={() => show('deal')}>Report funding</button>
-                  )}
-                </>
-              )}
-            </div>
-            <div className="messages stack">
-              <Result state={rows} empty="Send the first message below.">
-                {(list) =>
-                  [...list].reverse().map((m) => (
-                    <div key={m.id} className={'bubble ' + (m.author_id === me.id ? 'mine' : '')}>
-                      {m.body}
-                      <small>
-                        {fmt(m.created_at)} {m.author_id === me.id && m.read_at ? ' · Read' : ''}
-                      </small>
-                    </div>
-                  ))
-                }
-              </Result>
-              <div ref={bottom} />
-            </div>
-            <form
-              className="row"
-              onSubmit={async (e) => {
-                e.preventDefault()
-                if (await run(path + '/messages', 'post', { body }, '')) set('')
+    <section className="mailRail">
+      <div className="mailTools">
+        <div className="row between">
+          <h2>Chats</h2>
+          <select
+            aria-label="Filter by role"
+            value={role}
+            onChange={(e) => {
+              setRole(e.target.value)
+              page(0)
+            }}
+          >
+            <option value="">All roles</option>
+            <option value="general">General users</option>
+            <option value="mentor">Mentors</option>
+            <option value="investor">Investors</option>
+          </select>
+        </div>
+        <label className="mailSearch">
+          <Search />
+          <input
+            type="search"
+            aria-label="Search conversations"
+            placeholder="Search people or startups"
+            value={search}
+            onChange={(e) => change(e.target.value)}
+          />
+        </label>
+        <div className="mailFilters">
+          {Object.entries(filters).map(([key, label]) => (
+            <button
+              key={key}
+              aria-pressed={key === filter}
+              onClick={() => {
+                page(0)
+                setFilter(key)
               }}
             >
-              <input
-                value={body}
-                required
-                maxLength={3500}
-                aria-label="Message"
-                placeholder="Write a message…"
-                onChange={(e) => set(e.target.value)}
-              />
-              <button className="primary">
-                <Send />
-                Send
-              </button>
-            </form>
-            {modal === 'booking' && (
-              <Modal title="Propose a 30-minute meeting" close={close}>
-                <Form
-                  fields={[
-                    ['title', 'Topic'],
-                    ['starts_at', 'Date and time in Nepal', 'datetime-local'],
-                    ['url', 'HTTPS meeting link (optional)', 'url', true],
-                  ]}
-                  save={(v) =>
-                    run(
-                      path + '/meetings',
-                      'post',
-                      { ...v, starts_at: new Date(v.starts_at + ':00+05:45').toISOString() },
-                      'Meeting proposed',
-                      close
-                    )
-                  }
-                />
-              </Modal>
-            )}
-            {modal === 'proposal' && (
-              <Modal title="Support this startup" close={close}>
-                <Form
-                  fields={[
-                    ['kind', 'Type', ['task', 'milestone', 'feedback']],
-                    ['title', 'Title'],
-                    ['body', 'Details', 'area'],
-                  ]}
-                  save={(v) => run(path + '/proposal', 'post', v, 'Sent to founder', close)}
-                />
-              </Modal>
-            )}
-            {modal === 'deal' && (
-              <Modal title="Report completed funding" close={close}>
-                <p>
-                  Report funds actually received or sent. Matching amounts go to staff for a manual
-                  review. No payment takes place here.
-                </p>
-                <Form
-                  fields={[['amount', 'Whole Nepalese rupees', 'number', false, { min: 1 }]]}
-                  save={(v) =>
-                    run(
-                      path + '/deal',
-                      'post',
-                      { amount: +v.amount },
-                      'Report saved. Check Requests for status.',
-                      close
-                    )
-                  }
-                />
-              </Modal>
-            )}
-            {modal === 'files' && (
-              <Modal title="Shared files" close={close}>
-                {c.owner_id === me.id && (
-                  <Link className="accent" to={'/workspace/' + c.startup_id}>
-                    Manage sharing in Workspace → Files
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mailList" key={filter + offset + role + query}>
+        <Result state={rows}>
+          {({ threads }) =>
+            threads.length ? (
+              threads.map((t) => (
+                <Link
+                  className={'mailRow ' + (t.unread ? 'isUnread' : '')}
+                  aria-current={id === t.key ? 'page' : undefined}
+                  key={t.key}
+                  to={'/messages/' + t.key}
+                >
+                  {avatar(t)}
+                  <span className="mailDetails">
+                    <span>
+                      <b>{t.other_name}</b>
+                      <time>{msgDate(t.updated_at)}</time>
+                    </span>
+                    <small>{context(t)}</small>
+                    <span>
+                      <span>{t.preview || 'Start the conversation'}</span>
+                      {t.unread > 0 && <em aria-label={t.unread + ' unread'}>{t.unread}</em>}
+                    </span>
+                  </span>
+                </Link>
+              ))
+            ) : (
+              <div className="pad stack">
+                <small>
+                  {role || filter !== 'all' || query
+                    ? 'No matching chats.'
+                    : 'Open a profile and choose Message, or connect through a startup.'}
+                </small>
+                {query || filter !== 'all' || role ? (
+                  <button
+                    onClick={() => {
+                      change('')
+                      setFilter('all')
+                      setRole('')
+                      page(0)
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                ) : (
+                  <Link to="/requests" className="accent">
+                    View startup requests →
                   </Link>
                 )}
-                <Result state={files} empty="No active shares.">
-                  {(list) =>
-                    list.map((f) => (
-                      <div key={f.id}>
-                        <b>{f.name}</b>
-                        <p>
-                          {f.purpose} · Until {fmt(f.expires_at)}
-                        </p>
-                        <SecureImage src={'/files/' + f.id} alt={f.name} />
-                      </div>
-                    ))
-                  }
-                </Result>
-              </Modal>
-            )}
+              </div>
+            )
+          }
+        </Result>
+      </div>
+      {(offset > 0 || rows.data?.more) && (
+        <div className="mailPages row between">
+          <button disabled={!offset} onClick={() => page(offset - 25)}>
+            Previous
+          </button>
+          <small>Page {offset / 25 + 1}</small>
+          <button disabled={!rows.data?.more} onClick={() => page(offset + 25)}>
+            Next
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+export function Messages() {
+  const { id } = useParams()
+  const valid = /^p?[1-9]\d*$/.test(id || '')
+  const selected = useData(
+    valid
+      ? '/inbox/thread/' + id.replace(/^p/, '') + (id.startsWith('p') ? '?type=person' : '')
+      : null,
+    10000
+  )
+  return (
+    <div className="stack mailbox">
+      <Heading title="Messages" sub="Personal chats and startup conversations" />
+      <div className={'card mailWindow' + (id ? ' mailSelected' : '')}>
+        <Threads id={id} />
+        {!id ? (
+          <section className="quietThread">
+            <span>
+              <MessageCircle />
+            </span>
+            <h2>Your conversations</h2>
+            <p>Select a chat or open a member’s profile to send a message.</p>
+            <Link to="/mentors" className="paleBtn">
+              Explore mentors
+            </Link>
           </section>
+        ) : !valid || selected.error ? (
+          <div className="quietThread">
+            <p>{selected.error || 'Conversation unavailable.'}</p>
+            <Link to="/messages">Back to messages</Link>
+          </div>
+        ) : (
+          <Result state={selected}>{(c) => <Conversation key={id} c={c} />}</Result>
         )}
       </div>
     </div>
+  )
+}
+function Conversation({ c }) {
+  const { me, run, say } = useApp(),
+    nav = useNavigate()
+  const direct = c.kind === 'direct',
+    path = direct ? '/direct/' + c.other_id : '/connections/' + c.id
+  const [body, set] = useState(''),
+    [modal, show] = useState(null),
+    close = () => show(null)
+  const [sending, busy] = useState(false),
+    [history, append] = useState([]),
+    [older, more] = useState(true),
+    [loading, load] = useState(false)
+  const rows = useData(path + '/messages', 6000),
+    files = useData(c.kind === 'investment' ? path + '/files' : null)
+  const scroll = useRef(),
+    near = useRef(true),
+    lastRead = useRef(0)
+  const list = [...new Map([...history, ...(rows.data || [])].map((m) => [m.id, m])).values()].sort(
+    (a, b) => a.id - b.id
+  )
+  const latest = list.at(-1)?.id
+  const pending = direct && c.state === 'pending'
+  useEffect(() => {
+    if (!latest) return
+    const node = scroll.current
+    if (near.current && node) node.scrollTop = node.scrollHeight
+    const mark = async () => {
+      if (
+        document.hidden ||
+        !near.current ||
+        lastRead.current >= latest ||
+        !rows.data?.some((m) => m.author_id !== me.id && !m.read_at)
+      )
+        return
+      lastRead.current = latest
+      const ok = await run(path + '/read', 'post', { through: latest }, '')
+      if (!ok) lastRead.current = 0
+    }
+    const track = () => {
+      near.current = node.scrollHeight - node.scrollTop - node.clientHeight < 65
+      mark()
+    }
+    mark()
+    document.addEventListener('visibilitychange', mark)
+    node?.addEventListener('scroll', track)
+    return () => {
+      document.removeEventListener('visibilitychange', mark)
+      node?.removeEventListener('scroll', track)
+    }
+  }, [latest])
+  async function previous() {
+    const box = scroll.current
+    const h = box.scrollHeight
+    load(true)
+    try {
+      const old = await call(path + '/messages?before=' + list[0].id)
+      near.current = false
+      append([...list, ...old])
+      more(old.length === 100)
+      requestAnimationFrame(() => {
+        if (box.isConnected) box.scrollTop += box.scrollHeight - h
+      })
+    } catch (e) {
+      say(e.message)
+    } finally {
+      load(false)
+    }
+  }
+  async function send(e) {
+    e.preventDefault()
+    if (!body.trim() || sending) return
+    busy(true)
+    near.current = true
+    if (await run(path + '/messages', 'post', { body: body.trim() }, '')) {
+      set('')
+      if (rows.data?.length === 100) append(list)
+    }
+    busy(false)
+  }
+  return (
+    <section className="chatRoom">
+      <div className="chatBar">
+        <Link className="mailBack" aria-label="Back to chats" to="/messages">
+          <ChevronLeft />
+        </Link>
+        <Link className="chatIdentity" to={'/people/' + c.other_id}>
+          {avatar(c)}
+          <span>
+            <b>{c.other_name}</b>
+            <small>{context(c)}</small>
+          </span>
+        </Link>
+        <Link className="accent" to={'/people/' + c.other_id}>
+          Profile
+        </Link>
+      </div>
+      {!direct && (
+        <div className="row chatTools">
+          <button onClick={() => show('booking')}>
+            <CalendarDays />
+            Propose meeting
+          </button>
+          {c.kind === 'mentoring' && me.role === 'mentor' && (
+            <button onClick={() => show('proposal')}>Send proposal</button>
+          )}
+          {c.kind === 'investment' && (
+            <>
+              <button onClick={() => show('files')}>Shared files</button>
+              {!['confirmed', 'under_review'].includes(c.deal) && (
+                <button onClick={() => show('deal')}>Report funding</button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      <div ref={scroll} className="mailStream">
+        {rows.error ? (
+          <p className="error">{rows.error}</p>
+        ) : !rows.data ? (
+          <small>Opening chat…</small>
+        ) : null}
+        {rows.data?.length === 100 && older && (
+          <button className="loadOld" onClick={previous} disabled={loading}>
+            {loading ? 'Loading…' : 'Earlier messages'}
+          </button>
+        )}
+        {!list.length && rows.data && (
+          <div className="newChat">
+            {avatar(c)}
+            <h3>{c.other_name}</h3>
+            <p>
+              {direct
+                ? 'Send a short introduction. You can continue once they accept.'
+                : 'Start a conversation about ' + c.name + '.'}
+            </p>
+          </div>
+        )}
+        {list.map((m, i) => {
+          const own = m.author_id === me.id,
+            previous = list[i - 1],
+            divider =
+              !previous ||
+              dateKey(new Date(m.created_at)) !== dateKey(new Date(previous.created_at))
+          return (
+            <div className={'msgLine' + (own ? ' sent' : '')} key={m.id}>
+              {divider && <small className="msgDate">{msgDate(m.created_at, false)}</small>}
+              <div className="mailBubble">{m.body}</div>
+              <small>
+                {new Date(m.created_at).toLocaleTimeString('en-GB', {
+                  timeZone: 'Asia/Kathmandu',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+                {own && m.read_at ? ' · Read' : ''}
+              </small>
+            </div>
+          )
+        })}
+      </div>
+      {pending ? (
+        <div className="requestBar">
+          {c.incoming ? (
+            <>
+              <b>Accept this message request?</b>
+              <div className="row">
+                <Action
+                  to={path + '/decision'}
+                  body={{ state: 'declined' }}
+                  message="Request declined"
+                  after={() => nav('/messages', { replace: true })}
+                >
+                  Decline
+                </Action>
+                <Action
+                  className="primary"
+                  to={path + '/decision'}
+                  body={{ state: 'accepted' }}
+                  message="Request accepted"
+                >
+                  Accept
+                </Action>
+              </div>
+            </>
+          ) : (
+            <small>Request sent. You can reply once {c.other_name} accepts.</small>
+          )}
+        </div>
+      ) : c.state === 'declined' ? (
+        <p className="pad">This conversation is unavailable.</p>
+      ) : (
+        <form className="mailComposer" onSubmit={send}>
+          <textarea
+            rows={1}
+            value={body}
+            maxLength={3500}
+            aria-label="Message"
+            placeholder={direct && c.state === 'new' ? 'Introduce yourself…' : 'Write a message…'}
+            onChange={(e) => set(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                e.currentTarget.form.requestSubmit()
+              }
+            }}
+          />
+          <button
+            type="submit"
+            className="primary"
+            aria-label="Send message"
+            disabled={!body.trim() || sending}
+          >
+            <Send />
+          </button>
+        </form>
+      )}
+      {modal === 'booking' && (
+        <Modal title="Propose a 30-minute meeting" close={close}>
+          <Form
+            fields={[
+              ['title', 'Topic'],
+              ['starts_at', 'Date and time in Nepal', 'datetime-local'],
+              ['url', 'HTTPS meeting link (optional)', 'url', true],
+            ]}
+            save={(v) =>
+              run(
+                path + '/meetings',
+                'post',
+                { ...v, starts_at: new Date(v.starts_at + ':00+05:45').toISOString() },
+                'Meeting proposed',
+                close
+              )
+            }
+          />
+        </Modal>
+      )}
+      {modal === 'proposal' && (
+        <Modal title="Support this startup" close={close}>
+          <Form
+            fields={[
+              ['kind', 'Type', ['task', 'milestone', 'feedback']],
+              ['title', 'Title'],
+              ['body', 'Details', 'area'],
+            ]}
+            save={(v) => run(path + '/proposal', 'post', v, 'Sent to founder', close)}
+          />
+        </Modal>
+      )}
+      {modal === 'deal' && (
+        <Modal title="Report completed funding" close={close}>
+          <p>
+            Report funds actually received or sent. Matching amounts go to staff for a manual
+            review. No payment takes place here.
+          </p>
+          <Form
+            fields={[['amount', 'Whole Nepalese rupees', 'number', false, { min: 1 }]]}
+            save={(v) =>
+              run(
+                path + '/deal',
+                'post',
+                { amount: +v.amount },
+                'Report saved. Check Requests for status.',
+                close
+              )
+            }
+          />
+        </Modal>
+      )}
+      {modal === 'files' && (
+        <Modal title="Shared files" close={close}>
+          {c.owner_id === me.id && (
+            <Link className="accent" to={'/workspace/' + c.startup_id}>
+              Manage sharing in Workspace → Files
+            </Link>
+          )}
+          <Result state={files} empty="No active shares.">
+            {(list) =>
+              list.map((f) => (
+                <div key={f.id}>
+                  <b>{f.name}</b>
+                  <p>
+                    {f.purpose} · Until {fmt(f.expires_at)}
+                  </p>
+                  <SecureImage src={'/files/' + f.id} alt={f.name} />
+                </div>
+              ))
+            }
+          </Result>
+        </Modal>
+      )}
+    </section>
   )
 }
 const dateKey = (d) =>

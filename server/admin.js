@@ -2,19 +2,18 @@ import { z } from 'zod'
 import { need, found, text, audit, notify } from './core.js'
 export function adminRoutes(r) {
   r('get', '/admin', 'admin', null, async (q) => ({
-    // Attribute each verified email to its first non-staff role. Adding a
-    // second profile must never inflate the registration graph or role total.
+    // Count only active member logins, excluding staff and reserved profiles.
     registrations: await q.rows(`with members as (
-      select distinct on (a.id) a.id,p.role,(a.created_at at time zone 'Asia/Kathmandu')::date joined
+      select a.id,p.role,(a.created_at at time zone 'Asia/Kathmandu')::date joined
       from accounts a join profiles p on p.account_id=a.id where not a.suspended and
-      a.verified_at is not null and p.role<>'admin' order by a.id,p.id
+      a.verified_at is not null and p.role<>'admin'
     ) select greatest(joined,(now() at time zone 'Asia/Kathmandu')::date-30) as day,
       role,count(*)::int total from members group by 1,2 order by 1`),
     companies:
       await q.rows(`select s.id,s.name,s.stage,s.category,s.city,s.visibility,p.name founder,
       s.created_at from startups s join active_profiles p on p.id=s.owner_id where not s.archived order by s.id desc limit 250`),
     users: await q.rows(
-      `select p.id,p.role,p.name,p.status,p.city,p.heading,p.evidence,p.review_note,p.expires_at,a.email,a.suspended,a.created_at,a.verified_at from profiles p join accounts a on a.id=p.account_id where not a.suspended and p.role<>'admin' order by (p.status='pending') desc,p.id desc limit 250`
+      `select p.id,p.role,p.name,p.status,p.city,p.heading,p.evidence,p.review_note,p.expires_at,a.email,a.phone,a.suspended,a.created_at,a.verified_at from profiles p join accounts a on a.id=p.account_id where not a.suspended and p.role<>'admin' order by (p.status='pending') desc,p.id desc limit 250`
     ),
     counts:
       await q.one(`select (select count(*) from accounts a where not a.suspended and a.verified_at is not null and exists(select from profiles where account_id=a.id and role<>'admin')) accounts,(select count(*) from startups s join active_profiles p on p.id=s.owner_id where not s.archived) startups,
@@ -46,8 +45,20 @@ export function adminRoutes(r) {
         409,
         'This review is no longer pending.'
       )
+      if (q.b.status === 'approved') {
+        const files = await q.one(
+          `select bool_or(kind='portrait') photo,bool_or(kind<>'portrait') proof from identity_files where profile_id=$1 and expires_at>now()`,
+          [q.id]
+        )
+        need(
+          files.photo && files.proof,
+          409,
+          'A current portrait and identity document are required.'
+        )
+      }
+      await q.rows('delete from identity_files where profile_id=$1', [q.id])
       await q.rows(
-        `update profiles set status=$2,review_note=$3,expires_at=case when $2='approved' then now()+interval '365 days' else null end where id=$1`,
+        `update profiles set evidence='',status=$2,review_note=$3,expires_at=case when $2='approved' then now()+interval '365 days' else null end where id=$1`,
         [q.id, q.b.status, q.b.reason]
       )
       if (q.b.status === 'revoked') {

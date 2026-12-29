@@ -533,27 +533,91 @@ export function ReviewPanel({ close }) {
               ? 'An administrator will review your request.'
               : me.role === 'general'
                 ? 'Request approval before fundraising.'
-                : 'Submit your professional experience so an administrator can review your profile.')}
+                : 'Submit a photo and identity document for staff review. You can also add professional references.')}
       </p>
-      {!approved && me.status !== 'pending' && (
-        <Form
-          fields={[
-            [
-              'evidence',
-              'Experience, references or public links',
-              'area',
-              false,
-              { maxLength: 1500 },
-            ],
-          ]}
-          submit="Request review"
-          save={(v) => run('/me/verification', 'post', v, 'Request sent', close)}
+      {me.status === 'pending' && (
+        <Action
+          to="/me/verification"
+          method="delete"
+          confirm="Withdraw this request and delete its photos?"
+          after={close}
+          message="Review withdrawn"
         >
-          <small>
-            Only administrators can see this evidence. It stays off your member profile.
-          </small>
-        </Form>
+          Withdraw request
+        </Action>
       )}
+      {!approved && me.status !== 'pending' && <ProofForm close={close} />}
     </Modal>
+  )
+}
+function ProofForm({ close }) {
+  const { run } = useApp()
+  const [error, set] = useState(''),
+    [busy, wait] = useState(false)
+  async function submit(e) {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    for (const key of ['portrait', 'citizenship', 'passport', 'license']) {
+      const file = fd.get(key)
+      if (!file?.size) fd.delete(key)
+      else if (file.size > 5 * 1024 * 1024) return set('Each image must be 5 MB or smaller.')
+    }
+    if (
+      !fd.has('portrait') ||
+      (!fd.has('citizenship') && !fd.has('passport') && !fd.has('license'))
+    )
+      return set('Please include a passport-size photo and at least one ID.')
+    set('')
+    wait(true)
+    await run('/me/verification', 'post', fd, 'Request sent', close)
+    wait(false)
+  }
+  const photo = (key, label, required = false) => (
+    <label className="proofUpload">
+      {label}
+      <input type="file" name={key} required={required} accept="image/jpeg,image/png,image/webp" />
+    </label>
+  )
+  return (
+    <form className="stack identityForm" onSubmit={submit}>
+      <small>
+        Use clear JPG, PNG or WebP images, up to 5 MB each. Your verification photo is separate from
+        your public profile picture.
+      </small>
+      {photo('portrait', 'Passport-size photo', true)}
+      <fieldset className="stack">
+        <legend>Identity document · choose at least one</legend>
+        {photo('citizenship', 'Citizenship certificate')}
+        {photo('passport', 'Passport')}
+        {photo('license', 'Driving licence')}
+      </fieldset>
+      <label>
+        Experience, references or public links (optional)
+        <textarea
+          name="evidence"
+          rows="2"
+          maxLength={1500}
+          placeholder="Keep identity numbers out of this field."
+        />
+      </label>
+      <div className="notice">
+        <b>Private review</b>
+        <p>
+          Only administrators can open these photos. We delete them after a decision or withdrawal.
+          Pending files expire after seven days.
+        </p>
+      </div>
+      <label className="row">
+        <input type="checkbox" required /> I agree to share these images for identity review.
+      </label>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <button className="primary" disabled={busy}>
+        {busy ? 'Submitting…' : 'Request review'}
+      </button>
+    </form>
   )
 }

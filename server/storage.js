@@ -11,7 +11,7 @@ export const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 8, fieldSize: 10000 },
 }).single('file')
-export async function storeImage(file, size = 2000) {
+export async function sealImage(file, size = 2000) {
   need(file, 400, 'Please attach an image.')
   let data
   try {
@@ -26,12 +26,16 @@ export async function storeImage(file, size = 2000) {
   } catch {
     need(false, 400, 'Use a valid JPG, PNG or WebP image under 24 megapixels.')
   }
-  const name = randomUUID(),
-    iv = randomBytes(12),
+  const iv = randomBytes(12),
     cipher = createCipheriv('aes-256-gcm', key, iv)
   const body = Buffer.concat([cipher.update(data), cipher.final()])
+  return Buffer.concat([iv, cipher.getAuthTag(), body])
+}
+export async function storeImage(file, size = 2000) {
+  const sealed = await sealImage(file, size)
+  const name = randomUUID()
   await mkdir(folder, { recursive: true, mode: 0o700 })
-  await writeFile(path.join(folder, name), Buffer.concat([iv, cipher.getAuthTag(), body]), {
+  await writeFile(path.join(folder, name), sealed, {
     mode: 0o600,
     flag: 'wx',
   })
@@ -40,6 +44,9 @@ export async function storeImage(file, size = 2000) {
 export async function openImage(name) {
   need(name, 404, 'File unavailable')
   const data = await readFile(path.join(folder, name))
+  return revealImage(data)
+}
+export function revealImage(data) {
   const d = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12))
   d.setAuthTag(data.subarray(12, 28))
   return { type: 'image/webp', binary: Buffer.concat([d.update(data.subarray(28)), d.final()]) }

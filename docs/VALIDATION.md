@@ -1,12 +1,23 @@
-# Release checks · 0.2.2
+# Release checks · 0.3.0
 
 Checks were run on Linux using Node 24, npm, native PostgreSQL 17.12, Playwright and headless Chromium. Only fictional records were used. The PostgreSQL process ran outside Docker. Emulated browser widths are different from physical device testing.
 
-## Local database recovery
+## Account and community release
+
+Run `npm run build`, `npm test` and `npm run test:ui` to check the production build, 24 API and database tests and 18 Chromium scenarios.
+
+- The migration rehearsal starts with a three-role account after migration 005. It checks that the original contact, activity and first session survive, other sessions are revoked and the database refuses an extra profile. Owner-only activation requires an unused confirmed contact.
+- Phone checks cover Nepal formats, duplicate registration across roles, wrong and reused codes, attempt limits, expiry and password recovery. Local files simulate delivery. No real SMS or government ID was used.
+- Inbox checks cover consent, unrelated accounts, startup membership boundaries, 29 threads, two result pages, 107 messages, read markers and search. Browser checks cover mobile sign-up, a startup update, follower lists, cross-account messaging, mentor feedback and private staff review.
+- The identity lifecycle uses synthetic images. Checks include incomplete submissions, restricted reads, withdrawal, decision and expiry.
+
+## Earlier release checks
+
+### Local database recovery
 
 Reproduced a failed password login against an isolated PostgreSQL 17.12 instance on Linux. Tested starting with a new database, detecting older data before generating secrets, restoring an existing environment file, preventing migrations when login fails, and an explicit password change with a second successful login. Checked that a repeated run leaves the password alone and that the previous account record, upload file and migration history remain. Docker Compose and the psql interaction were simulated. The PostgreSQL password change, TCP authentication and migrations used a real server. Windows and Docker Desktop still need an end-to-end run.
 
-## Navigation, dashboards and workspace
+### Navigation, dashboards and workspace in 0.2.2
 
 The production build, 18 database and API tests and 14 Chromium scenarios passed. The test suites use isolated schemas. The local Windows Docker launcher was not exercised.
 
@@ -32,7 +43,7 @@ The profile update includes 14 database and API tests and 12 Chromium scenarios.
 
 ## What the automated tests exercise
 
-1. Registration, email verification, request origin checks, role switching, stale tokens and refresh replay.
+1. Registration with a single role, normalized email and phone ownership, recovery, origin checks and refresh replay.
 2. Private startup access, proof of progress, one completed milestone out of four, team recruitment, mentor proposal and assignment, meeting confirmation, messaging, investor access, expired authority after revocation, matching NPR reports, staff review and mentor rating.
 3. Parallel startup quota enforcement, hidden listings, likes, comments, author deletion and free plan defaults.
 4. Profile editing and credentials, photo permissions, photo removal and view deduplication.
@@ -42,7 +53,7 @@ The profile update includes 14 database and API tests and 12 Chromium scenarios.
 8. Mentor and investor Community landing pages and the staff-only console.
 9. A new founder verifies a local email, creates a private venture and publishes an equity role. A second user applies, is accepted and gains access to the solution and workspace.
 10. A member saves matching interests and skills, finds a matching opportunity and publishes an idea with an image that persists after refresh.
-11. General users, approved mentors and approved investors have the same four discovery links at the top. Personal tools appear on the left and open in a drawer on mobile. Three browser checks verify the layout and links for each role. They check that only general users see startup creation and that direct access to the creation page redirects other roles to Community.
+11. All three eligible member roles have Community and the four discovery links across the top. Personal tools appear on the left and open in a drawer on mobile.
 12. A separate API check verifies audience filters and permission enforcement. Mentor and investor profiles cannot create startups, post or edit openings, or apply for roles.
 
 The four additional account checks cover the empty installation, registration and reissue, a recognized upgrade cohort, and a partial cohort.

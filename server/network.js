@@ -91,20 +91,9 @@ export function networkRoutes(r) {
       )
     }
   )
-  r('post', '/me/verification', 'account', { evidence: text(1500) }, async (q) => {
-    need(
-      q.me.role !== 'admin' && !approved(q.me) && q.me.status !== 'pending',
-      409,
-      'A review is pending or the profile is already approved.'
-    )
-    await q.rows(
-      "update profiles set status='pending',evidence=$2,review_note='',expires_at=null where id=$1",
-      [q.uid, q.b.evidence]
-    )
-  })
   r('get', '/people', 'member', null, (q) =>
     q.rows(
-      `select ${publicFields},(select round(avg(stars),1) from reviews r join active_profiles ap on ap.id=r.author_id where mentor_id=d.id) rating from directory d where d.account_id<>$1 and ($2='' or d.role=$2) and
+      `select ${publicFields},(select round(avg(stars),1) from mentor_feedback r join directory ap on ap.id=r.author_id where mentor_id=d.id) rating from directory d where d.account_id<>$1 and ($2='' or d.role=$2) and
  concat_ws(' ',name,heading,city,array_to_string(skills,' '),focus) ilike '%'||$3||'%' and ($4='' or $4=any(interests) or ($4='mine' and interests && $7::text[])) order by approved desc,name,id limit $5 offset $6`,
       [
         q.me.account_id,
@@ -123,18 +112,66 @@ export function networkRoutes(r) {
         exists(select from follows where target=d.id and profile_id=$1) following,
         (select count(*)::int from follows f join directory a on a.id=f.profile_id where f.target=d.id) followers,
         (select count(*)::int from follows f join directory a on a.id=f.target where f.profile_id=d.id) following_count,
-        (select round(avg(r.stars),1) from reviews r join directory a on a.id=r.author_id where r.mentor_id=d.id) rating,
-        (select count(*)::int from reviews r join directory a on a.id=r.author_id where r.mentor_id=d.id) review_count
+        (select round(avg(r.stars),1) from mentor_feedback r join directory a on a.id=r.author_id where r.mentor_id=d.id) rating,
+        (select count(*)::int from mentor_feedback r join directory a on a.id=r.author_id where r.mentor_id=d.id) review_count
         from directory d join profiles p on p.id=d.id where d.id=$2`,
         [q.uid, q.id]
       )
     )
+    const my_rating =
+      person.role === 'mentor'
+        ? await q.one(
+            'select stars,note,mentored from mentor_feedback where mentor_id=$1 and author_id=$2',
+            [q.id, q.uid]
+          )
+        : null
     const reviews = await q.rows(
-      'select r.stars,r.note,d.name from reviews r join directory d on d.id=r.author_id where mentor_id=$1 order by r.created_at desc limit 20',
+      'select r.stars,r.note,d.name,d.id,r.mentored from mentor_feedback r join directory d on d.id=r.author_id where mentor_id=$1 order by r.created_at desc limit 20',
       [q.id]
     )
-    return { ...person, reviews }
+    return { ...person, reviews, my_rating }
   })
+  r('get', '/people/:id/network', 'member', null, async (q) => {
+    found(await q.one('select id from directory where id=$1', [q.id]))
+    const incoming = z.enum(['followers', 'following']).parse(q.req.query.list) === 'followers'
+    return q.rows(
+      `select d.id,d.name,d.role,d.heading,d.approved,p.avatar_key is not null as has_avatar
+      from follows f join directory d on d.id=f.${incoming ? 'profile_id' : 'target'}
+      join profiles p on p.id=d.id where f.${incoming ? 'target' : 'profile_id'}=$1 order by lower(d.name),d.id limit $2 offset $3`,
+      [q.id, ...pagination(q)]
+    )
+  })
+  r(
+    'put',
+    '/people/:id/rating',
+    'member',
+    { stars: z.number().int().min(1).max(5), note: opt(800) },
+    async (q) => {
+      const mentor = await q.one(
+        "select id from directory where id=$1 and role='mentor' and account_id<>$2",
+        [q.id, q.me.account_id]
+      )
+      need(mentor, 403, 'Choose another active mentor.')
+      const session = await q.one(
+        "select id from connections where sender_id=$1 and recipient_id=$2 and kind='mentoring' and status='completed' order by updated_at desc,id desc limit 1",
+        [q.uid, q.id]
+      )
+      const values = [q.id, q.uid, q.b.stars, q.b.note]
+      if (session) {
+        await q.rows(
+          `insert into reviews(mentor_id,author_id,stars,note,connection_id) values($1,$2,$3,$4,$5)
+      on conflict(connection_id) do update set stars=excluded.stars,note=excluded.note,created_at=now()`,
+          [...values, session.id]
+        )
+      } else {
+        await q.rows(
+          `insert into peer_reviews(mentor_id,author_id,stars,note) values($1,$2,$3,$4)
+      on conflict(mentor_id,author_id) do update set stars=excluded.stars,note=excluded.note,created_at=now()`,
+          values
+        )
+      }
+    }
+  )
   r('post', '/people/:id/follow', 'member', { on: z.boolean() }, async (q) => {
     need(q.uid !== q.id)
     found(await q.one('select id from directory where id=$1', [q.id]))
@@ -192,12 +229,13 @@ export function networkRoutes(r) {
   })
   r('get', '/posts', 'member', null, (q) =>
     q.rows(
-      `select p.id,p.author_id,p.body,p.kind,p.created_at,p.startup_id,p.image_key is not null photo,d.name,d.heading,d.role,d.approved,exists(select from profiles av where av.id=d.id and av.avatar_key is not null) has_avatar,
+      `select p.id,p.author_id,p.body,p.kind,p.created_at,p.startup_id,(select name from startups s where s.id=p.startup_id) startup_name,p.image_key is not null photo,d.name,d.heading,d.role,d.approved,exists(select from profiles av where av.id=d.id and av.avatar_key is not null) has_avatar,
  (select count(*)::int from reactions r join active_profiles ap on ap.id=r.profile_id where post_id=p.id) likes,exists(select from reactions where post_id=p.id and profile_id=$2) liked,
  (select count(*)::int from comments c join active_profiles ap on ap.id=c.author_id where post_id=p.id) comments
  from posts p join directory d on d.id=p.author_id where ${postFilter}
  and ($3=0 or p.id=$3) and ($4=0 or p.author_id=$4)
  and (not $5 or exists(select from follows where profile_id=$2 and target=p.author_id))
+ and ($9=0 or p.startup_id=$9)
  and ($8<>'ideas' or p.kind='Idea') and ($8<>'photos' or p.image_key is not null)
  order by p.id desc limit $6 offset $7`,
       [
@@ -208,6 +246,7 @@ export function networkRoutes(r) {
         q.req.query.following === 'yes',
         ...pagination(q),
         z.enum(['ideas', 'photos', 'posts']).default('posts').parse(q.req.query.section),
+        q.req.query.startup ? id.parse(q.req.query.startup) : 0,
       ]
     )
   )
