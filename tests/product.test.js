@@ -959,6 +959,10 @@ test('Request queue keeps recipients and senders distinct and reports mentor ave
     note: 'Could you advise us on inventory?',
   })
   assert.equal((await mentor('get', '/inbox/unread')).requests, 1)
+  const notice = (await mentor('get', '/notifications/feed')).items[0]
+  assert.equal(notice.path, '/requests?focus=' + c.id)
+  assert.match(notice.body, /requested your mentorship/)
+  assert.equal((await other('get', notice.path)).items.length, 0)
   const inbox = await mentor('get', '/requests')
   assert.equal(inbox.tab, 'review')
   assert.equal(inbox.items[0].other_id, owner.id)
@@ -970,8 +974,16 @@ test('Request queue keeps recipients and senders distinct and reports mentor ave
   await owner('patch', '/connections/' + c.id, { status: 'accepted' }, 403)
   await mentor('patch', '/connections/' + c.id, { status: 'accepted' })
   assert.equal((await owner('get', '/requests?tab=active')).items[0].id, c.id)
+  await other('post', '/connections', {
+    kind: 'access',
+    startup: id,
+    note: 'Could you share the solution?',
+  })
+  assert.equal((await owner('get', '/requests')).tab, 'review')
+  assert.equal((await owner('get', notice.path)).tab, 'active')
   await owner('patch', '/connections/' + c.id, { status: 'completed' })
   assert.equal((await mentor('get', '/requests?tab=history')).counts.history, 1)
+  assert.equal((await owner('get', notice.path)).tab, 'history')
   await owner('put', '/people/' + mentor.id + '/rating', { stars: 5 })
   await other('put', '/people/' + mentor.id + '/rating', { stars: 4 })
   const [p] = await owner('get', '/people?role=mentor&q=queuementor')
@@ -1067,4 +1079,55 @@ test('Staff actions are scoped, reversible and audited. Removal stops sharing an
     (await a('get', '/admin')).audit.filter((e) => e.reason === 'Moderation test').length,
     6
   )
+})
+
+test('Notification pages, counts and read actions stay private and preserve new arrivals', async () => {
+  const owner = await person('noticeowner')
+  const other = await person('noticeother')
+  const feed = '/notifications/feed'
+  await user()('get', feed, null, 401)
+  assert.deepEqual(await owner('get', feed), { items: [], unread: 0, latest: null, more: false })
+  await db.rows(
+    `insert into notifications(recipient_id,body,path,seen)
+     select $1,'Update ' || n,'/requests', n=63 from generate_series(1,64) n`,
+    [owner.id]
+  )
+  const first = await owner('get', feed + '?limit=5')
+  assert.equal(first.items.length, 5)
+  assert.equal(first.items[0].body, 'Update 64')
+  assert.equal(first.unread, 63)
+  assert.equal(first.more, true)
+  assert.equal(first.latest, first.items[0].id)
+  const read = '/notifications/' + first.latest + '/read'
+  await other('post', read, {}, 404)
+  await other('post', '/notifications/read', {})
+  assert.equal((await owner('get', feed)).unread, 63)
+  await owner('post', read)
+  await owner('post', read)
+  const unread = await owner('get', feed + '?filter=unread')
+  assert.equal(unread.unread, 62)
+  assert.equal(unread.items[0].body, 'Update 62')
+  assert.equal(
+    unread.items.every((n) => !n.seen),
+    true
+  )
+  await db.rows(
+    "insert into notifications(recipient_id,body,path) values($1,'New arrival','/schedule')",
+    [owner.id]
+  )
+  const second = await owner('get', feed + '?before=' + first.items.at(-1).id)
+  assert.equal(second.items.length, 20)
+  assert.equal(second.items[0].body, 'Update 59')
+  await owner('post', '/notifications/read', { through: first.latest })
+  const remaining = await owner('get', feed + '?filter=unread')
+  assert.deepEqual(
+    remaining.items.map((n) => n.body),
+    ['New arrival']
+  )
+  assert.equal(remaining.more, false)
+  assert.equal((await other('get', feed)).items.length, 0)
+  await owner('post', '/notifications/read')
+  assert.equal((await owner('get', feed)).unread, 0)
+  for (const bad of ['limit=31', 'filter=other', 'before=-1'])
+    await owner('get', feed + '?' + bad, null, 400)
 })

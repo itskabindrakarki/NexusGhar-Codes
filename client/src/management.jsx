@@ -116,23 +116,6 @@ function Overview({ counts, registrations, audit, users }) {
     </>
   )
 }
-export function Notifications() {
-  const { notices } = useApp()
-  return (
-    <div className="stack">
-      <Heading title="Notifications">
-        <Action to="/notifications/read">Mark all read</Action>
-      </Heading>
-      {notices.map((n) => (
-        <Link key={n.id} className={'card pad ' + (n.seen ? '' : 'active')} to={n.path}>
-          {n.body}
-          <small>{fmt(n.created_at)}</small>
-        </Link>
-      ))}
-      {!notices.length && <p>No notifications yet.</p>}
-    </div>
-  )
-}
 function SavedItem({ item: { target, kind } }) {
   const state = useData(
     { person: '/people/', post: '/posts?post=', startup: '/startups/', opening: '/openings?one=' }[

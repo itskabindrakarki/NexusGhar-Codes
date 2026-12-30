@@ -110,7 +110,7 @@ export function adminRoutes(r) {
       )
       const c = await q.one('select * from connections where id=$1', [q.id])
       for (const uid of [c.sender_id, c.recipient_id])
-        await notify(q, uid, 'Funding report ' + q.b.state, '/requests')
+        await notify(q, uid, 'Funding report ' + q.b.state, '/requests?focus=' + q.id)
       await audit(q, q.uid, 'deal.' + q.b.state, q.id)
     }
   )

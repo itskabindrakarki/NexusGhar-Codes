@@ -242,6 +242,7 @@ export function Requests() {
   const result = useData('/requests?' + params.toString(), 30000)
   function move(tab, offset = 0) {
     const next = new URLSearchParams(params)
+    if (tab !== result.data?.tab) next.delete('focus')
     next.set('tab', tab)
     if (offset) next.set('offset', offset)
     else next.delete('offset')

@@ -116,7 +116,7 @@ export const urlParams = (o) => new URLSearchParams(o).toString()
 export const trusted = (p) =>
   p?.approved ||
   (p?.status === 'approved' && (!p.expires_at || Date.parse(p.expires_at) > Date.now()))
-export function useData(url, interval) {
+export function useData(url, interval, refreshKey) {
   const app = useApp(),
     [value, set] = useState({})
   useEffect(() => {
@@ -136,7 +136,7 @@ export function useData(url, interval) {
       active = false
       clearInterval(t)
     }
-  }, [url, app?.revision, interval, app?.me?.id])
+  }, [url, app?.revision, interval, app?.me?.id, refreshKey])
   return value.url === url ? value : {}
 }
 export function Result({ state, children, empty = 'Nothing here yet.' }) {

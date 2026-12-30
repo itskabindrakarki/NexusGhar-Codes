@@ -385,19 +385,6 @@ dialog .rail {
   border-color: var(--teal);
   background: none;
 }
-.bell {
-  position: relative;
-  padding: 6px;
-}
-.bell i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #d95d22;
-  position: absolute;
-  right: 3px;
-  top: 3px;
-}
 .avatar {
   display: inline-grid;
   place-items: center;
@@ -731,6 +718,18 @@ progress {
 }
 .landing {
   background: var(--ng-surface);
+}
+@media (min-width: 921px) {
+  .landing .top > .bound {
+    justify-content: flex-start;
+    gap: clamp(28px, 3.5vw, 56px);
+  }
+  .landing .top nav {
+    gap: clamp(26px, 3vw, 44px);
+  }
+  .landing .top > .bound > div {
+    margin-inline-start: auto;
+  }
 }
 .landing .top {
   font-weight: 700;
@@ -1193,9 +1192,6 @@ dialog .rail nav a {
   .top .icon {
     width: 28px;
   }
-  .bell {
-    padding: 5px;
-  }
   button,
   .btn,
   .primary {
@@ -1268,9 +1264,6 @@ dialog .rail nav a {
   }
 }
 @media (max-width: 345px) {
-  .top .bell {
-    display: none;
-  }
   .landing .top .logo img {
     display: none;
   }

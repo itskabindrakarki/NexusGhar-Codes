@@ -144,7 +144,10 @@ test('New founder verifies an email, creates a private startup and posts an equi
   await visitor.getByLabel(/Your skills/).fill('I can help with research.')
   await visitor.getByRole('button', { name: 'Send request' }).click()
   await expect(visitor.getByRole('dialog')).toHaveCount(0)
-  await page.goto('/requests')
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click()
+  const preview = page.getByRole('region', { name: 'Recent notifications' })
+  await preview.getByText('Anil Lama applied for a role at Pokhara Growers').click()
+  await expect(page).toHaveURL(/\/requests\?focus=\d+$/)
   page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: 'Accept', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Message', exact: true })).toBeVisible()
@@ -203,7 +206,13 @@ for (const role of ['general', 'mentor', 'investor']) {
       await page.screenshot({ path: process.env.NX_SCREEN_DIR + '/' + role + '.png' })
     const explore = page.locator('.top').getByRole('navigation', { name: 'Explore' })
     await expect(explore).toBeVisible()
+    const bell = page.getByRole('button', { name: 'Notifications', exact: true })
+    await bell.click()
+    await expect(page.getByRole('region', { name: 'Recent notifications' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    const logo = await page.locator('.signedTop .logo').boundingBox()
     const bounds = await explore.boundingBox()
+    expect(bounds.x - logo.x - logo.width).toBeLessThan(45)
     expect(bounds.y + bounds.height).toBeLessThan(main.y)
     await expect(rail.getByRole('navigation', { name: 'Explore' })).toHaveCount(0)
     const check = async () => {
@@ -234,8 +243,18 @@ for (const role of ['general', 'mentor', 'investor']) {
       await check()
     }
     // Cover the points where icons hide and the five tabs move into their own row.
-    for (const width of [1231, 1151, 1024, 921, 920, 551, 550, 390, 320]) {
+    for (const width of [
+      1440, 1231, 1230, 1161, 1151, 1051, 1024, 921, 920, 641, 640, 551, 550, 390, 359, 320,
+    ]) {
       await page.setViewportSize({ width, height: 800 })
+      await expect(bell).toBeInViewport()
+      if (width > 920) {
+        const last = await explore.locator('a').last().boundingBox()
+        const account = await page.locator('.accountRow').boundingBox()
+        expect(account.x - last.x - last.width).toBeGreaterThan(4)
+      } else if (general && width < 360) {
+        await expect(page.locator('.signedTop a.primary svg')).toBeVisible()
+      }
       const clipped = await explore
         .locator('a')
         .evaluateAll((links) =>

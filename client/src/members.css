@@ -79,34 +79,6 @@
 .oldRoles > div {
   margin-top: 12px;
 }
-.appView .signedTop nav.mainTabs a {
-  white-space: nowrap;
-  gap: 6px;
-  /* Use the existing gap for the active tab fill without shifting its neighbours. */
-  --tab-inset: 10px;
-  padding-inline: var(--tab-inset);
-  margin-inline: calc(1px - var(--tab-inset));
-}
-@media (max-width: 1230px) {
-  .appView .signedTop nav.mainTabs a {
-    --tab-inset: 5px;
-  }
-}
-@media (min-width: 921px) and (max-width: 1150px) {
-  .appView .signedTop nav.mainTabs a svg {
-    display: none;
-  }
-  .appView .signedTop nav.mainTabs {
-    gap: 12px;
-  }
-}
-@media (max-width: 550px) {
-  .appView .signedTop nav.mainTabs a {
-    font-size: clamp(0.58rem, 2.7vw, 0.77rem);
-    gap: 4px;
-    --tab-inset: 4px;
-  }
-}
 .pf-head .pf-meta .networkLink {
   background: transparent;
   border: 0;
@@ -584,12 +556,6 @@
     max-width: 92%;
   }
 }
-@media (min-width: 921px) and (max-width: 990px) {
-  .appView .signedTop .primary .desktop {
-    display: none;
-  }
-}
-
 @media (max-width: 750px) {
   .mailbox > .page p {
     display: none;

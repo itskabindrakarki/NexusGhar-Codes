@@ -54,7 +54,14 @@ async function makeRequest(q) {
     'insert into connections(startup_id,opening_id,sender_id,recipient_id,kind,note) values($1,$2,$3,$4,$5,$6) returning id',
     [s.id, opening, q.uid, dest, kind, note]
   )
-  await notify(q, dest, `${q.me.name} · ${kind} request for ${s.name}`, '/requests')
+  const action = {
+    application: 'applied for a role at',
+    invitation: 'invited you to join',
+    access: 'requested access to the solution for',
+    mentoring: 'requested your mentorship for',
+    investment: 'wants to discuss funding for',
+  }[kind]
+  await notify(q, dest, `${q.me.name} ${action} ${s.name}`, '/requests?focus=' + row.id)
   return row
 }
 async function transition(q) {
@@ -114,7 +121,14 @@ async function transition(q) {
       [q.id]
     )
   }
-  await notify(q, c.other, `${c.name} · ${c.kind} ${state}`, '/requests')
+  const subject = {
+    application: 'Role application',
+    invitation: 'Team invitation',
+    access: 'Access request',
+    mentoring: 'Mentoring request',
+    investment: 'Investor introduction',
+  }[c.kind]
+  await notify(q, c.other, `${subject} ${state} · ${c.name}`, '/requests?focus=' + c.id)
   await audit(q, q.uid, 'connection.' + state, c.id)
 }
 export function teamRoutes(r) {
@@ -159,21 +173,28 @@ export function teamRoutes(r) {
       where $1 in(c.sender_id,c.recipient_id) and s.removed_at is null and ($2=0 or s.id=$2)
         and ($3='' or c.kind=$3) and ($4='' or ($4='Sent' and c.sender_id=$1) or ($4='Received' and c.recipient_id=$1)))`
     const counts = { review: 0, sent: 0, active: 0, history: 0 }
+    // A request can move to another tab between delivery and opening the notification.
+    // Locate it in the recipient's existing queue, preserving the same access checks.
+    const focus = query.focus ? id.parse(query.focus) : 0
+    let focusedTab
     for (const t of await q.rows(
-      available + ' select bucket,count(*)::int n from queue group by bucket',
-      args
-    ))
+      available +
+        ' select bucket,count(*)::int n,bool_or(id=$5) as focused from queue group by bucket',
+      [...args, focus]
+    )) {
       counts[t.bucket] = t.n
+      if (t.focused) focusedTab = t.bucket
+    }
     const tab = query.tab
       ? z.enum(['review', 'sent', 'active', 'history']).parse(query.tab)
-      : Object.keys(counts).find((k) => counts[k]) || 'review'
+      : focusedTab || Object.keys(counts).find((k) => counts[k]) || 'review'
     const offset = Math.max(0, Math.min(100000, parseInt(query.offset) || 0))
     const items = await q.rows(
       available +
         ` select q.*,de.state deal,de.founder_npr,de.investor_npr,rev.stars
       from queue q left join deals de on de.connection_id=q.id left join reviews rev on rev.connection_id=q.id
-      where q.bucket=$5 order by q.updated_at desc,q.id desc limit 20 offset $6`,
-      [...args, tab, offset]
+      where q.bucket=$5 order by (q.id=$7) desc,q.updated_at desc,q.id desc limit 20 offset $6`,
+      [...args, tab, offset, focus]
     )
     return { items, tab, counts, offset }
   })
@@ -295,7 +316,12 @@ export function teamRoutes(r) {
  on conflict(connection_id) do update set founder_npr=$2,investor_npr=$3,state=$4,reviewed_by=null,updated_at=now()`,
         [q.id, a, b, state]
       )
-      await notify(q, c.other, 'Funding outcome ' + state.replaceAll('_', ' '), '/requests')
+      await notify(
+        q,
+        c.other,
+        'Funding outcome ' + state.replaceAll('_', ' ') + ' · ' + c.name,
+        '/requests?focus=' + c.id
+      )
       await audit(q, q.uid, 'funding.report', q.id)
       return { state }
     }

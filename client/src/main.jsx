@@ -32,7 +32,6 @@ import {
   BriefcaseBusiness,
   GraduationCap,
   TrendingUp,
-  Bell,
   PanelsTopLeft,
   Settings,
   Inbox,
@@ -55,7 +54,8 @@ import { Logo, Home, Entry, RecoverRole } from './entry'
 import { Feed, SinglePost } from './social'
 import { People, Projects, Project, Openings, Editor, Workspace, WorkspaceList } from './startups'
 import { Requests, Messages, Schedule } from './connect'
-import { Admin, Saved, Notifications } from './management'
+import { Admin, Saved } from './management'
+import { NotificationBell, Notifications, useNotifications } from './notifications'
 import { Dashboard, Views } from './dashboards'
 import { Emblem } from './parts'
 import './NexusGhar-Colors.css'
@@ -65,6 +65,7 @@ import './design.css'
 import './members.css'
 import './refinements.css'
 import './NexusGhar-Profile-Colors.css'
+import './notifications.css'
 function Account({ close }) {
   const { me, recoverable, logout } = useApp()
   return (
@@ -89,7 +90,7 @@ function Account({ close }) {
   )
 }
 function Layout() {
-  const { me, ready, requestCount, unread, notices, work, logout, adminState } = useApp(),
+  const { me, ready, requestCount, unread, work, logout, adminState } = useApp(),
     admin = me.role === 'admin',
     general = me.role === 'general'
   const [modal, set] = useState(''),
@@ -272,7 +273,7 @@ function Layout() {
   return (
     <div className={admin ? 'consoleView appView' : 'appView'}>
       <header className="top signedTop">
-        <div className="row between shell-width">
+        <div className="row shell-width">
           <div className="row brandRow">
             <button
               className="icon mobile-only"
@@ -302,20 +303,20 @@ function Layout() {
                 <button
                   type="button"
                   className="draftBtn"
+                  aria-label="Save draft"
                   onClick={() => document.getElementById('saveDraft')?.click()}
                 >
                   <FileText />
-                  Save draft
+                  <span>Save draft</span>
                 </button>
               ) : (
                 <Link to="/create" className="primary" aria-label="Create startup">
-                  <Plus /> Create<span className="desktop">startup</span>
+                  <Plus />
+                  <span>Create</span>
+                  <span className="desktop">startup</span>
                 </Link>
               ))}
-            <Link aria-label="Notifications" className="bell" to="/notifications">
-              <Bell />
-              {notices.some((x) => !x.seen) && <i />}
-            </Link>
+            <NotificationBell />
             <button className="plain" aria-label="My account" onClick={() => set('account')}>
               <Avatar p={me} />
               <ChevronDown />
@@ -332,7 +333,7 @@ function Layout() {
           transition={{ duration: 0.15 }}
         >
           <Routes>
-            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/notifications" element={<Notifications key={location.key} />} />
             {admin ? (
               <Route path="*" element={<Admin />} />
             ) : (
@@ -476,7 +477,7 @@ function DataRoot() {
     loc = useLocation()
   const unread = useData(ready ? '/inbox/unread' : null, 20000)
   const c = useData(ready ? '/connections?limit=100' : null, 30000),
-    n = useData(me ? '/notifications' : null, 30000),
+    notifications = useNotifications(),
     s = useData(ready ? '/saved' : null),
     work = useData(me?.role === 'general' ? '/my-work' : null),
     adminState = useData(
@@ -489,7 +490,7 @@ function DataRoot() {
         connections: c.data || [],
         unread: unread.data?.total || 0,
         requestCount: unread.data?.requests || 0,
-        notices: n.data || [],
+        notifications,
         saved: s.data || [],
         connectionState: c,
         work,

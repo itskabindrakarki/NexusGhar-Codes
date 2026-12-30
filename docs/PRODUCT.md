@@ -30,6 +30,12 @@ Staff review a separate passport-size portrait and one or more photos of a citiz
 
 Community and the four discovery links stay across the top. Overview, Personal, Startup tools and team shortcuts appear on the left. On smaller screens, the menu button opens the left panel. Mentors and investors can view and bookmark eligible openings. Only general users can apply, invite, post a role or create a venture. Startup visibility, specialist approval and fundraising requirements continue to apply.
 
+### Notifications
+
+The bell shows the unread count for the signed-in account. Open it to see the five newest updates. Select one to open its destination and mark that notification as read. New request notifications open the current tab for that request and show it first if it is still available. Use the close button, click outside or press Escape to dismiss the preview.
+
+**View more notifications** opens the full history. Select **All** or **Unread** and use **Older** and **Newer** to move between pages. Today and Yesterday use Nepal time. A dot marks an unread update. The check beside it marks just that one as read. **Mark all as read** covers every page through the latest unread notification loaded. Reading a notification alone does not accept a request or clear the unread count in Messages.
+
 ## What works in this release
 
 - **Community** supports posts, photos, questions, stories, milestones, ideas, comments, likes, following, copyable links, saved items, deletion and reports. A post link still requires an eligible login. A founder can choose an active public startup in **Post about**. The same posts appear in **Startup updates** on the venture page, where the owner can also compose a new update. Every view rechecks the selected audience.

@@ -109,7 +109,9 @@ export function workspaceRoutes(r) {
       await notify(
         q,
         c.owner_id,
-        q.me.name + ' sent ' + q.b.kind + ' feedback',
+        q.me.name +
+          (q.b.kind === 'feedback' ? ' shared feedback on ' : ' proposed a ' + q.b.kind + ' for ') +
+          c.name,
         '/workspace/' + c.startup_id
       )
       return q.one(
@@ -170,7 +172,7 @@ export function workspaceRoutes(r) {
           q,
           w.creator,
           b.state === 'open' ? 'Your proposal was accepted.' : 'Your proposal was declined.',
-          '/requests'
+          '/requests?focus=' + w.proposed_in
         )
       if (b.assignee && b.assignee !== w.assignee)
         await notify(q, b.assignee, 'New assignment at ' + s.name, '/workspace/' + s.id)

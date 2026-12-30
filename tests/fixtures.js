@@ -129,6 +129,24 @@ try {
         await q.rows("update profiles set status='new' where id=$1", [p.id])
       people[slug] = p.id
     }
+    // Only in this isolated browser schema, cover multiple days and a second page.
+    await q.rows(
+      `insert into notifications(recipient_id,body,path,seen,created_at)
+       select $1,'Schedule update ' || n,'/schedule',true,now() - (25-n)*interval '1 day'
+       from generate_series(1,16) n`,
+      [people.anil]
+    )
+    await q.rows(
+      `insert into notifications(recipient_id,body,path,seen,created_at) values
+       ($1,'Meeting confirmed','/schedule',true,now() - interval '3 days'),
+       ($1,'A document was shared with you.','/messages',false,now() - interval '1 day'),
+       ($1,'Verification approved','/profile',true,now() - interval '1 day'),
+       ($1,'New assignment at Sajilo Fit','/workspace',true,now() - interval '4 hours'),
+       ($1,'Mira Rai · Team request for Sajilo Fit','/requests',false,now() - interval '2 hours'),
+       ($1,'Message from Asha Karki','/messages',false,now() - interval '24 minutes'),
+       ($1,'Meeting proposed for KrishiLink','/schedule',false,now())`,
+      [people.anil]
+    )
     for (const [slug, name, cat, city, summary, title, terms] of [
       [
         'asha',

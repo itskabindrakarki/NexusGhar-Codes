@@ -1,6 +1,10 @@
-# Release checks · 0.4.1
+# Release checks · 0.4.2
 
 Checks were run on Linux using Node 24, npm, native PostgreSQL 17.12, Playwright and headless Chromium. Only fictional records were used. The PostgreSQL process ran outside Docker. Emulated browser widths are different from physical device testing.
+
+## Navigation and notifications
+
+Check alignment at the header breakpoints for all three member roles, including the bell and the general member’s Create action. Browser tests cover the five newest updates, keyboard and pointer dismissal, a short landscape viewport, the empty admin view, links, Nepal date groups, older pages, read actions and persistence after reload. The API tests check account restrictions, more than 60 notifications, invalid parameters and a new arrival during bulk read.
 
 ## Profile colors and icons
 
@@ -80,6 +84,6 @@ The browser test server creates an isolated schema on the test database. It clea
 
 ## Current operational boundaries
 
-The application uses a single Express instance with in-process rate limits and a private filesystem. Messages use polling. Some lists are bounded to the latest records. For example, the UI loads 100 connections, up to 100 messages in a conversation and 60 notifications. Admin lists show up to 250 member profiles, 100 reports, 100 funding records and 50 activity rows. These counts are suitable for a small pilot. Paginate and reconcile before higher-volume use.
+The application uses a single Express instance with in-process rate limits and a private filesystem. Messages use polling. Some lists are bounded to the latest records. For example, the UI loads 100 connections and up to 100 messages in a conversation. The notification history is paginated. Admin lists show up to 250 member profiles, 100 reports, 100 funding records and 50 activity rows. These counts are suitable for a small pilot. Paginate and reconcile before higher-volume use.
 
 The schema retains history. Deleting a post or replacing a photo can leave an encrypted blob without a live reference. Before opening the service to real data, define retention, build a reviewed cleanup job and test it against backups. A full account deletion workflow is still needed. Do not use this build to collect government ID, bank records or binding investment documents.

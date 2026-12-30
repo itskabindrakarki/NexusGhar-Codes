@@ -106,12 +106,19 @@ Migration 005 extends the allowed work types to include resources and indexes ta
 | Navigation, session and profile recovery | `main.jsx`, `ui.jsx`, `parts.jsx` | `auth.js`, `core.js` |
 | Homepage and login | `entry.jsx` | `auth.js`, `contact.js`, `startups.js` |
 | Role profiles | `profile.jsx`, `profile-editor.jsx`, `profile.css` | `network.js`, `profile-details.js`, `startups.js` |
+| Notification preview and history | `notifications.jsx`, `notifications.css` | `network.js` |
 | Social posts, views and saves | `social.jsx`, `management.jsx`, `dashboards.jsx`, `ViewChart.jsx` | `network.js`, `storage.js` |
 | Startup, member discovery and recruitment | `startups.jsx`, `editor.jsx` | `startups.js`, `branding.js`, `teams.js`, `access.js` |
 | Work and progress | `workspace.jsx`, `tasks.jsx` | `workspace.js`, `database/migrations/005_workspace_resources.sql` |
 | Requests, chat, meetings, calendar and reporting | `requests.jsx`, `connect.jsx` | `inbox.js`, `teams.js`, `network.js` |
 | Approval and moderation | `management.jsx`, `records.jsx`, `profile-editor.jsx` | `admin.js`, `moderation.js`, `verification.js` |
 | Styles and brand | `NexusGhar-Colors.css`, `style.css`, `design.css`, `members.css`, `refinements.css`, `NexusGhar-Profile-Colors.css`, `client/public/img` | Static client build |
+
+### Notification history
+
+All notification queries use the authenticated profile ID. `GET /notifications/feed` accepts `filter=all|unread`, an optional exclusive `before` ID, and a `limit` from 1 to 30. The preview uses five rows and the full view defaults to 20. The response includes `items`, `more`, a total `unread` count and `latest`, the largest unread ID. The client refreshes on opening the bell and every 30 seconds while visible.
+
+`POST /notifications/:id/read` changes only one notification. The client sends `latest` as `through` to `POST /notifications/read` to keep later arrivals unread. The older list endpoint and unbounded read action remain available to previous clients.
 
 ### Theme and icon conventions
 

@@ -353,8 +353,40 @@ export function networkRoutes(r) {
   r('get', '/notifications', 'account', null, (q) =>
     q.rows('select * from notifications where recipient_id=$1 order by id desc limit 60', [q.uid])
   )
-  r('post', '/notifications/read', 'account', null, async (q) => {
-    await q.rows('update notifications set seen=true where recipient_id=$1', [q.uid])
+  r('get', '/notifications/feed', 'account', null, async (q) => {
+    const { filter, limit, before } = z
+      .strictObject({
+        filter: z.enum(['all', 'unread']).default('all'),
+        limit: id.max(30).default(20),
+        before: id.optional(),
+      })
+      .parse(q.req.query)
+    // Keep the counter and the bulk-read boundary independent of the requested page.
+    const { unread, latest } = await q.one(
+      'select count(*)::int as unread, max(id) as latest from notifications where recipient_id=$1 and not seen',
+      [q.uid]
+    )
+    const items = await q.rows(
+      `select id, body, path, seen, created_at from notifications
+       where recipient_id=$1 and ($2::int is null or id < $2) and ($3='all' or not seen)
+       order by id desc limit $4`,
+      [q.uid, before, filter, limit + 1]
+    )
+    return { items: items.slice(0, limit), more: items.length > limit, unread, latest }
+  })
+  r('post', '/notifications/:id/read', 'account', null, async (q) => {
+    found(
+      await q.one(
+        'update notifications set seen=true where recipient_id=$1 and id=$2 returning id',
+        [q.uid, q.id]
+      )
+    )
+  })
+  r('post', '/notifications/read', 'account', { through: id.optional() }, async (q) => {
+    await q.rows(
+      'update notifications set seen=true where recipient_id=$1 and not seen and ($2::int is null or id <= $2)',
+      [q.uid, q.b.through]
+    )
   })
   r('get', '/todos', 'member', null, (q) =>
     q.rows('select * from todos where profile_id=$1 order by due,id', [q.uid])

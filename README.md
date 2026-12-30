@@ -1,4 +1,4 @@
-# NexusGhar Nepal · 0.4.1
+# NexusGhar Nepal · 0.4.2
 
 A full-stack pilot for Nepal's startup community. A general member can found a venture, join another team and work with a mentor or investor. Connections, permissions, milestones and messages are persisted in PostgreSQL.
 
@@ -13,6 +13,8 @@ The shared colors live in [NexusGhar-Colors.css](client/src/NexusGhar-Colors.css
 ## Accounts, navigation and dashboards
 
 General users and approved specialists land on Community. Discover startups, opportunities, mentors and investors from the top bar. Use the left panel for your dashboard, views, conversations and schedule. General users can save a private startup draft, review assignments across teams and open each team's workspace. The staff overview plots account growth and the distribution of member roles. The app starts with empty charts and fills them from real activity.
+
+Open the bell to preview the five most recent notifications. Choose **View more notifications** for the full history, including an unread view. Opening the preview leaves all read states unchanged.
 
 Open **My account → My profile** to change a portrait, professional details, work or session preferences and optional links. The top navigation inside a profile opens Overview, Ideas, Posts, Startups and Photos. Verification evidence stays private. The member profile does not publish an email address or a history of private connections.
 
