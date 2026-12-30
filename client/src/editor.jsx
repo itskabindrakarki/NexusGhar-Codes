@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { BrandImage } from './parts'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
-import { Lock, Trash2 } from 'lucide-react'
+import { Lock, Trash2, Upload, ImageIcon } from 'lucide-react'
 import { useApp, useData, Result, Heading, stages, trusted } from './ui'
 
 const blank = {
@@ -10,6 +11,7 @@ const blank = {
   stage: 'Idea',
   summary: '',
   solution: '',
+  problem: '',
   visibility: 'private',
   audience: ['general', 'mentor', 'investor'],
   funding: false,
@@ -23,12 +25,111 @@ export function Editor() {
   const state = useData(id ? '/startups/' + id : '/my-draft')
   return <Result state={state}>{(data) => <Wizard key={id || 'new'} id={id} data={data} />}</Result>
 }
+function LogoUpload({ file, existing, choose }) {
+  const input = useRef()
+  const [preview, set] = useState(),
+    [error, warn] = useState('')
+  useEffect(() => {
+    if (!file) {
+      set(null)
+      return
+    }
+    const url = URL.createObjectURL(file)
+    set(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  const has = file || existing
+  function select(e) {
+    const next = e.target.files[0]
+    e.target.value = ''
+    if (!next) return
+    if (
+      !['image/png', 'image/jpeg', 'image/webp'].includes(next.type) ||
+      next.size > 5 * 1024 * 1024
+    )
+      return warn('Choose a JPG, PNG or WebP up to 5 MB.')
+    warn('')
+    choose(next)
+  }
+  return (
+    <div className="logoField">
+      <div className="logoPreview">
+        {preview ? (
+          <img
+            src={preview}
+            alt="Logo preview"
+            onError={() => {
+              warn('This image could not be read.')
+              choose(undefined)
+            }}
+          />
+        ) : existing ? (
+          <BrandImage path={existing} alt="Current startup logo" fallback={<ImageIcon />} />
+        ) : (
+          <ImageIcon />
+        )}
+      </div>
+      <div>
+        <strong>Startup logo</strong> <small>Optional</small>
+        <small className="logoHelp">Square JPG, PNG or WebP · Up to 5 MB</small>
+        <input
+          hidden
+          style={{ display: 'none' }}
+          type="file"
+          ref={input}
+          aria-label="Startup logo"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={select}
+        />
+        <div className="row">
+          <button type="button" onClick={() => input.current.click()}>
+            <Upload />
+            {has ? 'Change logo' : 'Upload logo'}
+          </button>
+          {has && (
+            <button
+              type="button"
+              className="plain"
+              onClick={() => {
+                choose(null)
+                warn('')
+              }}
+            >
+              Remove logo
+            </button>
+          )}
+        </div>
+        {error && (
+          <small role="alert" className="error">
+            {error}
+          </small>
+        )}
+      </div>
+    </div>
+  )
+}
 function Wizard({ id, data }) {
   const { me, run, categories } = useApp(),
     navigate = useNavigate()
   const [step, go] = useState(0),
     [busy, lock] = useState(false),
     [error, warn] = useState('')
+  const [logo, choose] = useState()
+  const existing =
+    logo !== undefined
+      ? null
+      : id && data.logo_version
+        ? '/startups/' + id + '/logo?v=' + data.logo_version
+        : !id && data.has_logo
+          ? '/my-draft/logo?v=' + data.version
+          : null
+  function payload(values) {
+    if (!logo) return logo === null ? { ...values, removeLogo: true } : values
+    const form = new FormData()
+    form.append('values', JSON.stringify(values))
+    form.append('logo', logo)
+    return form
+  }
   const [version, rev] = useState(data.version || 0)
   const [v, set] = useState(() =>
     id
@@ -62,7 +163,7 @@ function Wizard({ id, data }) {
       const stored = await run(
         '/my-draft',
         'post',
-        { draft: body, version },
+        payload({ draft: body, version }),
         'Draft saved privately'
       )
       if (stored) {
@@ -89,7 +190,7 @@ function Wizard({ id, data }) {
     await run(
       id ? '/startups/' + id : '/startups',
       id ? 'patch' : 'post',
-      id ? body : { ...body, draftVersion: version },
+      payload(id ? body : { ...body, draftVersion: version }),
       'Startup saved',
       (result) => navigate('/startup/' + result.id)
     )
@@ -100,6 +201,7 @@ function Wizard({ id, data }) {
     const result = await run('/my-draft', 'delete', { version }, 'Draft deleted')
     if (result) {
       rev(0)
+      choose(null)
       set({ ...blank, city: me.city || '' })
       move(0)
     }
@@ -146,6 +248,7 @@ function Wizard({ id, data }) {
           )}
           {step === 0 ? (
             <>
+              <LogoUpload file={logo} existing={existing} choose={choose} />
               <label>
                 Startup name
                 <input {...bind('name', 90)} placeholder="A working name is fine" />
@@ -181,11 +284,11 @@ function Wizard({ id, data }) {
               )}
               <div>
                 <label>
-                  Summary and customer problem
+                  Startup summary
                   <textarea
                     {...bind('summary', 900)}
                     rows="3"
-                    placeholder="Who do you help, and what problem do they face?"
+                    placeholder="What does your startup do, and who is it for?"
                   />
                 </label>
                 <small>
@@ -195,6 +298,18 @@ function Wizard({ id, data }) {
             </>
           ) : step === 1 ? (
             <>
+              <div>
+                <label>
+                  Customer problem (optional)
+                  <textarea
+                    {...bind('problem', 1200)}
+                    required={false}
+                    rows={3}
+                    placeholder="What is difficult or costly for your customers today?"
+                  />
+                </label>
+                <small>The problem and solution follow the same access settings.</small>
+              </div>
               <label>
                 How the solution works
                 <textarea
@@ -262,9 +377,13 @@ function Wizard({ id, data }) {
                 [
                   'public',
                   'Public',
-                  'People in the selected audiences can see the summary and solution.',
+                  'People in the selected audiences can see your summary, customer problem and solution.',
                 ],
-                ['private', 'Private', 'People see the summary and must ask to view the solution.'],
+                [
+                  'private',
+                  'Private',
+                  'Show a summary and logo. Require access to the problem and solution.',
+                ],
                 [
                   'invite',
                   'Invite only',
@@ -294,7 +413,7 @@ function Wizard({ id, data }) {
                     checked={v.showcase}
                     onChange={(e) => update({ showcase: e.target.checked })}
                   />
-                  Also show the summary on the public homepage
+                  Also show the summary and logo on the public homepage
                 </label>
               )}
               {v.funding && <small>Turn off fundraising in Goals to use Invite only.</small>}

@@ -24,7 +24,7 @@ export function workspaceRoutes(r) {
   // profile. Recheck membership on every load, even for a former assignee.
   r('get', '/my-work', 'general', null, async (q) => ({
     teams: await q.rows(
-      `select s.id,s.name,s.category,s.stage,s.visibility,s.owner_id,
+      `select s.id,s.name,s.category,s.stage,s.visibility,s.owner_id,(select version from startup_logos where startup_id=s.id) logo_version,
       case when s.owner_id=$1 then 'Founder' else m.title end as position,
       (select count(*)::int from openings o where o.open and o.startup_id=s.id) open_count,
       case when s.owner_id=$1 then (select count(distinct c.sender_id)::int from connections c
@@ -35,7 +35,7 @@ export function workspaceRoutes(r) {
       [q.uid]
     ),
     tasks: await q.rows(
-      `select w.*,s.name,s.owner_id,s.category from work w join startups s on s.id=w.startup_id
+      `select w.*,s.name,s.owner_id,s.category,(select version from startup_logos where startup_id=s.id) logo_version from work w join startups s on s.id=w.startup_id
       join active_profiles p on p.id=w.creator
       where w.assignee=$1 and w.kind='task' and w.state in ('open','in_progress','done')
       and not s.archived and (s.owner_id=$1 or exists(select 1 from memberships m where
@@ -228,7 +228,12 @@ export function workspaceRoutes(r) {
     )
   })
   r('get', '/files/:id', 'member', null, async (q) => {
-    const f = found(await q.one('select * from documents where id=$1', [q.id]))
+    const f = found(
+      await q.one(
+        'select d.* from documents d join startups s on s.id=d.startup_id where d.id=$1 and s.removed_at is null',
+        [q.id]
+      )
+    )
     if (f.owner_id !== q.uid) {
       const g = found(
         await q.one(

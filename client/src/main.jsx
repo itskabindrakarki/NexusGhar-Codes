@@ -62,6 +62,7 @@ import './style.css'
 import { Profile } from './profile'
 import './design.css'
 import './members.css'
+import './refinements.css'
 function Account({ close }) {
   const { me, recoverable, logout } = useApp()
   return (
@@ -86,7 +87,7 @@ function Account({ close }) {
   )
 }
 function Layout() {
-  const { me, ready, connections, unread, notices, work, logout, adminState } = useApp(),
+  const { me, ready, requestCount, unread, notices, work, logout, adminState } = useApp(),
     admin = me.role === 'admin',
     general = me.role === 'general'
   const [modal, set] = useState(''),
@@ -126,9 +127,7 @@ function Layout() {
       '/requests',
       general ? 'Requests' : me.role === 'mentor' ? 'Mentoring requests' : 'Deal pipeline',
       Inbox,
-      connections.filter(
-        (c) => c.recipient_id === me.id && ['pending', 'shortlisted'].includes(c.status)
-      ).length,
+      requestCount,
     ],
     ['/schedule', 'My schedule', CalendarDays],
     ['/saved', 'Saved items', Bookmark],
@@ -478,13 +477,16 @@ function DataRoot() {
     n = useData(me ? '/notifications' : null, 30000),
     s = useData(ready ? '/saved' : null),
     work = useData(me?.role === 'general' ? '/my-work' : null),
-    adminState = useData(me?.role === 'admin' ? '/admin' : null)
+    adminState = useData(
+      me?.role === 'admin' ? '/admin' + (loc.pathname === '/admin/reviews' ? loc.search : '') : null
+    )
   return (
     <Context.Provider
       value={{
         ...context,
         connections: c.data || [],
         unread: unread.data?.total || 0,
+        requestCount: unread.data?.requests || 0,
         notices: n.data || [],
         saved: s.data || [],
         connectionState: c,

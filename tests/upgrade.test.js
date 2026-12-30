@@ -137,6 +137,29 @@ test('Upgrade separates existing profiles, retains activity and revokes only mov
       profiles[1].id
     )
     assert.equal((await conn.query('select id from directory')).rowCount, 1)
+    await conn.query(
+      `insert into startups (owner_id,name,category,city,summary,solution,stage,visibility,audience)
+       values ($1,'Before upgrade','Other','Lalitpur','Earlier summary','Earlier solution','Idea','private','{general}')`,
+      [profiles[0].id]
+    )
+    await conn.query('insert into startup_drafts(owner_id,draft) values ($1,$2)', [
+      profiles[0].id,
+      { name: 'Still a draft' },
+    ])
+    await conn.query(await sql('007_startup_brand_and_moderation'))
+    const {
+      rows: [previous],
+    } = await conn.query(
+      'select summary, solution, problem, removed_at, draft, logo from startups join startup_drafts using (owner_id)'
+    )
+    assert.deepEqual(previous, {
+      summary: 'Earlier summary',
+      solution: 'Earlier solution',
+      problem: '',
+      removed_at: null,
+      draft: { name: 'Still a draft' },
+      logo: null,
+    })
     await assert.rejects(
       conn.query("insert into profiles(account_id,name,role) values($1,'Duplicate','mentor')", [
         account.id,

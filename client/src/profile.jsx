@@ -1,3 +1,4 @@
+import { MentorScore } from './parts'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams, useLocation } from 'react-router-dom'
 import {
@@ -67,7 +68,7 @@ function MemberHeader({ p, own, edit, tab, ready }) {
   const label = p.has_avatar ? 'Change photo' : 'Add photo'
   const picture = <Avatar p={p} />
   return (
-    <section className="pf-head card">
+    <section className={'pf-head card' + (own ? '' : ' visiting')}>
       <div className="pf-cover">
         <span className={'pf-status' + (ready && p.available ? '' : ' away')}>
           <i />
@@ -120,9 +121,10 @@ function MemberHeader({ p, own, edit, tab, ready }) {
                 {p.following_count} following
               </button>
             )}
-            {mentor && !!p.review_count && (
+            {own && mentor && !!p.review_count && (
               <Link to="?tab=overview#mentor-reviews">
-                <Star /> {p.rating} ({p.review_count})
+                <Star />
+                {p.rating} ({p.review_count})
               </Link>
             )}
           </div>
@@ -152,18 +154,9 @@ function MemberHeader({ p, own, edit, tab, ready }) {
             </>
           ) : (
             <>
-              <Link className="btn pf-message" to={'/messages/p' + p.id}>
-                <MessageSquareText />
-                Message
-              </Link>
-              <Reach p={p} />
-              {mentor && (
-                <button onClick={() => edit({ kind: 'rating' })}>
-                  <Star />
-                  {p.my_rating ? 'Edit rating' : 'Rate mentor'}
-                </button>
-              )}
               <Action
+                className="followButton"
+                aria-pressed={p.following}
                 to={'/people/' + p.id + '/follow'}
                 body={{ on: !p.following }}
                 message={p.following ? 'Unfollowed' : 'Following'}
@@ -185,6 +178,25 @@ function MemberHeader({ p, own, edit, tab, ready }) {
           )}
         </div>
       </div>
+      {ready && !own && (
+        <div className="profileContact">
+          <div className="contactButtons">
+            <Link className="btn contactChat" to={'/messages/p' + p.id}>
+              <MessageSquareText />
+              Message
+            </Link>
+            <Reach p={p} />
+          </div>
+          {mentor && (
+            <div className="contactRating">
+              <MentorScore person={p} />
+              <button className="ratePerson" onClick={() => edit({ kind: 'rating' })}>
+                {p.my_rating ? 'Edit rating' : 'Rate mentor'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {ready && (
         <nav className="pf-nav" aria-label="Profile sections">
           {Object.entries(sections).map(([key, [title, Icon]]) => (

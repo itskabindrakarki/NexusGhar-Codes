@@ -1,3 +1,4 @@
+import { brandingRoutes, withLogo, draftLogo, saveLogo, logoVersion } from './branding.js'
 import { z } from 'zod'
 import { approved, need, found, text, opt, id, choices, audit, notify, serialize } from './core.js'
 import { project, limit, visible, viewer, pagination } from './access.js'
@@ -15,6 +16,7 @@ const fields = {
   city: text(80),
   summary: text(900),
   solution: text(2400),
+  problem: opt(1200),
   stage: z.enum(stages),
   visibility: z.enum(['public', 'private', 'invite']),
   audience: z.array(choices).min(1).max(3),
@@ -28,7 +30,7 @@ const canFeature = `s.visibility='public' and not s.archived and curator.role in
  and curator.account_id<>d.account_id and curator.role=any(s.audience)
  and (curator.role<>'investor' or s.funding and d.approved)`
 const team = `exists(select from memberships m where m.profile_id=$1 and m.startup_id=s.id and ended_at is null)`
-async function endSharing(q, sid, all = false) {
+export async function endSharing(q, sid, all = false) {
   await q.rows(
     `update grants set revoked_at=now() where revoked_at is null and document_id in(select id from documents where startup_id=$1)`,
     [sid]
@@ -74,7 +76,12 @@ async function save(q) {
     need(!prev.archived, 409, 'Restore before editing.')
     const change =
       prev.visibility !== b.visibility || prev.audience.some((a) => !b.audience.includes(a))
-    if (change || (prev.funding && !b.funding) || prev.solution !== b.solution)
+    if (
+      change ||
+      (prev.funding && !b.funding) ||
+      prev.solution !== b.solution ||
+      (q.req.body.problem !== undefined && prev.problem !== b.problem)
+    )
       await endSharing(q, q.id, change)
     s = await q.one(
       `update startups set name=$2,category=$3,city=$4,summary=$5,solution=$6,stage=$7,visibility=$8,audience=$9,showcase=$10,funding=$11,goal=$12 where owner_id=$1 and id=$13 returning id`,
@@ -87,6 +94,8 @@ async function save(q) {
       args
     )
   }
+  if (!prev || q.req.body.problem !== undefined)
+    await q.rows('update startups set problem=$1 where id=$2', [b.problem, s.id])
   if (
     prev &&
     (b.visibility !== 'public' ||
@@ -105,19 +114,20 @@ async function save(q) {
       b.stage,
       b.reason || (!prev ? 'Startup created' : 'Stage changed'),
     ])
-  if (!prev && b.draftVersion)
-    need(
-      await q.one(
-        'delete from startup_drafts where owner_id=$1 and version=$2 returning owner_id',
-        [uid, b.draftVersion]
-      ),
-      409,
-      'This draft changed in another tab. Reload to continue.'
+  let draft
+  if (!prev && b.draftVersion) {
+    draft = await q.one(
+      'delete from startup_drafts where owner_id=$1 and version=$2 returning logo',
+      [uid, b.draftVersion]
     )
+    need(draft, 409, 'This draft changed in another tab. Reload to continue.')
+  }
+  await saveLogo(q, s.id, draft?.logo)
   await audit(q, uid, prev ? 'startup.edit' : 'startup.create', s.id)
   return s
 }
 export function startupRoutes(r) {
+  brandingRoutes(r)
   r('post', '/me/featured', 'member', { startup: id, on: z.boolean() }, async (q) => {
     need(['mentor', 'investor'].includes(q.me.role))
     const args = [q.uid, q.b.startup]
@@ -152,13 +162,13 @@ export function startupRoutes(r) {
   })
   r('get', '/showcase', 'public', null, (q) =>
     q.rows(
-      `select s.id,s.name,s.category,s.city,s.stage,s.summary from startups s join directory d on d.id=s.owner_id where s.showcase and not s.archived and s.visibility='public' order by s.id desc limit 6`
+      `select s.id,s.name,s.category,s.city,s.stage,s.summary,${logoVersion} from startups s join directory d on d.id=s.owner_id where s.showcase and not s.archived and s.visibility='public' order by s.id desc limit 6`
     )
   )
   r('get', '/startups', 'member', null, (q) =>
     q.rows(
       `select s.id,s.owner_id,s.name,s.category,s.summary,s.city,s.stage,s.visibility,s.archived,s.funding,s.goal,s.created_at,d.name founder,${team} teammate,
- d.approved founder_approved,(select count(*)::int from openings o where o.open and o.startup_id=s.id) open_count,
+ ${logoVersion},(select count(*)::int from openings o where o.open and o.startup_id=s.id) open_count,
  (select json_agg(r) from (select o.id,o.title,o.pay,o.kind,o.location from openings o
  where o.open and o.startup_id=s.id order by o.id desc limit 3) r) role_preview,
  case when s.owner_id=$1 or ${team} then pr.percent end percent from startups s join directory d on d.id=s.owner_id join progress pr on pr.startup_id=s.id where ${visible}
@@ -189,8 +199,16 @@ export function startupRoutes(r) {
   r('get', '/startups/:id', 'member', null, async (q) => {
     const s = await project(q, q.id)
     const owner = found(
-      await q.one('select id,name,approved from directory where id=$1', [s.owner_id])
+      await q.one(
+        'select id,name,exists(select from profiles p where p.id=$1 and p.avatar_key is not null) has_avatar from directory where id=$1',
+        [s.owner_id]
+      )
     )
+    if (!s.solution)
+      s.access_pending = !!(await q.one(
+        "select id from connections where startup_id=$1 and sender_id=$2 and kind='access' and status='pending'",
+        [s.id, q.uid]
+      ))
     const openings = await q.rows(
       'select * from openings where startup_id=$1 and (open or $2) order by id desc',
       [s.id, q.uid === s.owner_id]
@@ -216,7 +234,10 @@ export function startupRoutes(r) {
     'general',
     null,
     async (q) =>
-      (await q.one('select draft,version from startup_drafts where owner_id=$1', [q.uid])) || {
+      (await q.one(
+        'select draft,version,logo is not null has_logo from startup_drafts where owner_id=$1',
+        [q.uid]
+      )) || {
         version: 0,
       }
   )
@@ -224,21 +245,23 @@ export function startupRoutes(r) {
     'post',
     '/my-draft',
     'general',
-    { draft, version: z.number().int().nonnegative() },
+    { draft, version: z.number().int().nonnegative(), removeLogo: z.boolean().optional() },
     async (q) => {
       const { draft, version } = q.b
+      const logo = await draftLogo(q)
       const result = version
         ? await q.one(
-            'update startup_drafts set draft=$1, version=default where owner_id=$2 and version=$3 returning version',
-            [draft, q.uid, version]
+            'update startup_drafts set draft=$1, logo=case when $4 then null else coalesce($5,logo) end, version=default where owner_id=$2 and version=$3 returning version',
+            [draft, q.uid, version, !!q.b.removeLogo, logo]
           )
         : await q.one(
-            'insert into startup_drafts(draft,owner_id) values ($1,$2) on conflict do nothing returning version',
-            [draft, q.uid]
+            'insert into startup_drafts(draft,owner_id,logo) values ($1,$2,$3) on conflict do nothing returning version',
+            [draft, q.uid, logo]
           )
       need(result, 409, 'Your draft changed in another tab. Reload before saving.')
       return result
-    }
+    },
+    [withLogo]
   )
   r('delete', '/my-draft', 'general', { version: id }, async (q) => {
     const deleted = await q.one(
@@ -252,15 +275,22 @@ export function startupRoutes(r) {
     'post',
     '/startups',
     'general',
-    { ...fields, draftVersion: z.number().int().nonnegative().optional() },
-    save
+    {
+      ...fields,
+      removeLogo: z.boolean().optional(),
+      draftVersion: z.number().int().nonnegative().optional(),
+    },
+    save,
+    [withLogo]
   )
-  r('patch', '/startups/:id', 'general', fields, save)
+  r('patch', '/startups/:id', 'general', { ...fields, removeLogo: z.boolean().optional() }, save, [
+    withLogo,
+  ])
   r('post', '/startups/:id/archive', 'general', { archived: z.boolean() }, async (q) => {
     if (!q.b.archived) await limit(q, 'startup')
     found(
       await q.one(
-        'update startups set archived=$1,showcase=false,funding=false where id=$2 and owner_id=$3 returning id',
+        'update startups set archived=$1,showcase=false,funding=false where id=$2 and owner_id=$3 and removed_at is null returning id',
         [q.b.archived, q.id, q.uid]
       )
     )
@@ -271,7 +301,7 @@ export function startupRoutes(r) {
   // Specialists may browse openings only on ventures already visible to them. Writes stay general-only.
   r('get', '/openings', 'member', null, (q) =>
     q.rows(
-      `select o.*,s.name,s.category,s.city,s.stage from openings o join startups s on s.id=o.startup_id
+      `select o.*,s.name,s.category,s.city,s.stage,${logoVersion} from openings o join startups s on s.id=o.startup_id
  where ${visible} and s.visibility<>'invite' and not s.archived and o.open and s.owner_id<>$1 and 'general'=any(s.audience) and not ${team}
  and ($4='' or ($4='mine' and s.category=any($5::text[])) or s.category=$4)
  and ($6='' or o.kind=$6) and ($7='' or o.pay=$7) and concat_ws(' ',s.name,s.city,o.title,o.description) ilike '%'||$8||'%'

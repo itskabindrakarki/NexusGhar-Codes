@@ -354,7 +354,12 @@ function ConnectionsPanel({ title, rows, to, empty, requests = false }) {
             <Line
               key={c.id}
               title={advisor ? c.name : c.title || c.name}
-              icon={<Emblem s={{ id: c.startup_id, name: c.name }} size={40} />}
+              icon={
+                <Emblem
+                  s={{ id: c.startup_id, name: c.name, logo_version: c.logo_version }}
+                  size={40}
+                />
+              }
               to={
                 c.status === 'accepted'
                   ? '/messages/' + c.id

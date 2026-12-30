@@ -12,11 +12,11 @@ A founder in Nepal can turn an idea or an operating business into a clear reques
 | General user | Community after contact verification | Show skills, discover startup roles, join teams, found startups, run a workspace, request mentoring and apply for founder review. |
 | Mentor | Review status until approved, then Community | Publish, discuss, receive requests, suggest tasks or milestones and propose meetings. See ratings on the dashboard. |
 | Investor | Review status until approved, then Community | Discover eligible fundraising startups, introduce yourself, communicate after acceptance and open specifically shared files. |
-| Administrator | Admin console | Review credentials, moderate reported posts, resolve matching funding reports and inspect recent activity. Staff accounts are created by an operator. |
+| Administrator | Admin console | Review credentials and reports, manage startups, suspend or reinstate members, resolve matching funding reports and inspect activity. Staff accounts are created by an operator. |
 
 One verified email or mobile number maps to one account with one role. Founders, co-founders and contributors all register as general users. A person can lead a venture and join other teams. An additional role needs a separate, unused contact. Sign out to use another account.
 
-Staff review a separate passport-size portrait and one or more photos of a citizenship certificate, passport or driving licence. Photos stay out of member profiles. Professional references are optional. An approval badge records a staff decision. Skills, achievements and financial claims remain self-reported.
+Staff review a separate passport-size portrait and one or more photos of a citizenship certificate, passport or driving licence. Photos stay out of member profiles. Professional references are optional. An approval badge belongs to the person who passed review. A startup logo identifies the venture and carries no verification claim. Skills, achievements and financial claims remain self-reported.
 
 ## Top navigation and personal tools
 
@@ -33,7 +33,7 @@ Community and the four discovery links stay across the top. Overview, Personal, 
 ## What works in this release
 
 - **Community** supports posts, photos, questions, stories, milestones, ideas, comments, likes, following, copyable links, saved items, deletion and reports. A post link still requires an eligible login. A founder can choose an active public startup in **Post about**. The same posts appear in **Startup updates** on the venture page, where the owner can also compose a new update. Every view rechecks the selected audience.
-- **Social profiles** let members open both follower lists. Each other eligible member can leave one editable one-to-five-star mentor rating. A review from completed mentoring takes priority over a community rating from the same person. The mentor dashboard shows the count, average and recent notes.
+- **Social profiles** let members open both follower lists. Each other eligible member can leave one editable one-to-five-star mentor rating. A review from completed mentoring takes priority over a community rating from the same person. The mentor directory shows a score out of five with the number of ratings, or **No ratings yet**. The mentor dashboard shows the count, average and recent notes.
 - **Profiles** put a portrait, professional title, location and follow counts above Overview, Ideas, Posts, Startups and Photos. Owners can manage a role-specific photo, professional information, skills, languages, links, achievements and certificates. General users can list their education and work preferences. Mentors can describe support, session formats and stages. Investors can describe their focus, investor type and optional NPR range. A separate shield opens private verification.
 - **Featured startups** are voluntary selections on approved mentor and investor profiles. Each profile can highlight up to three public ventures within its audience. The viewer must also have access. These selections do not imply a deal, funding or a mentorship. The general profile retains the owner's startup list and management links.
 - **Discovery** includes startups, member profiles, mentors, investors and opportunities. Set **Filters → Interests → My interests** for roles matching a profile. In Find members, choose My interests, a specific industry or all interests. Eligibility and explicit filters determine results.
@@ -44,19 +44,25 @@ Community and the four discovery links stay across the top. Overview, Personal, 
 - **Schedule** supports personal to-dos and proposed 30-minute meetings in eligible startup conversations. Enter Nepal time. Confirmed meetings are checked for overlap between participants. Paste a meeting link to use an external call service.
 - **Admin** shows account growth over 7 or 30 days and the distribution of verified member accounts by their first role. The staff team can approve, reject or revoke reviews, dismiss reports, hide reported posts and act on funding reports. Approval issued by staff lasts 365 days. Create individual staff logins for accountability.
 
+Staff can remove a homepage feature, close recruitment or remove an entire startup. Removal stops sharing, cancels outstanding meetings, closes recruitment and project conversations, hides updates and removes profile highlights. Staff can return the startup to its owner's archive. Previously granted access and funding settings stay closed. Staff suspension revokes member sessions. Staff write a reason for each of these actions in the activity log.
+
 ## Publishing rules
+
+**Basics** accepts an optional logo. Startup summaries use a category icon until the founder uploads one. In **Goals**, the optional customer problem follows the same visibility rules as the solution. The signed-out homepage shows only the founder's selected public listing information and logo.
 
 | Visibility | What outsiders see | What is required to see the solution |
 | --- | --- | --- |
-| Public | Selected eligible member audiences see the listing. Visitors only see the summary if the founder explicitly selects the homepage option. | Eligible members can see the solution. |
+| Public | Selected eligible member audiences see the listing. The founder can opt into a homepage summary and logo. | Eligible members can see the solution. |
 | Private | Selected eligible members see the summary. | The owner can approve a specific solution access request. Active teammates can also see it. |
 | Invite only | Hidden from discovery. A direct request such as a mentoring request can let its recipient preview the summary. | Owner, active team or an approved solution request. Public recruitment and fundraising are disabled. |
 
 A startup can be at Idea, Research and Validation, Prototype, MVP Development, Market Launch or Growth. Stage is the founder's choice. Progress is the rounded percentage of active milestones marked done. With no milestones, the UI prompts for a first milestone. Tasks, feedback and interviews do not change the percentage.
 
-Changing visibility or narrowing audiences closes active requests and connections and revokes file grants. Changing the confidential solution or disabling fundraising closes investment and solution access connections and revokes grants. Team membership is separate. Remove an existing teammate in Workspace → Team to end their team access. Archiving stops discovery, deactivates fundraising and sharing, and keeps records. Restoring does not reopen the old permissions.
+Changing visibility or narrowing audiences closes active requests and connections and revokes file grants. Changing the confidential problem or solution, or disabling fundraising, closes investment and solution access connections and revokes grants. Team membership is separate. Remove an existing teammate in Workspace → Team to end their team access. Archiving stops discovery, deactivates fundraising and sharing, and keeps records. Restoring does not reopen the old permissions.
 
 ## Requests and Messages
+
+The inbox opens on **Needs a reply** when a decision is waiting. Otherwise the first populated tab opens. **Sent** shows pending outgoing requests, **Active** contains accepted ones and **History** keeps past decisions. Each tab displays a total. Cards describe the effect of accepting a request. The sidebar count shows incoming startup requests awaiting a decision.
 
 | Request | Who starts it | What acceptance does |
 | --- | --- | --- |

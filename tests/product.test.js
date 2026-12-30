@@ -901,3 +901,170 @@ test('Follow lists, member ratings and tagged updates respect audience and owner
   await a('post', '/posts', post, 403)
   assert.deepEqual(await b('get', '/posts?startup=' + id), [])
 })
+test('Encrypted startup logos move from private draft to listing, respect audiences and can be replaced or removed', async () => {
+  const a = await person('brandowner'),
+    other = await person('brandreader'),
+    guest = user()
+  const logo = await fs.readFile('client/public/img/nexusghar.png')
+  const thing = { ...project, problem: 'Farmers lose produce before pickup.' }
+  const form = (v) => ({ values: JSON.stringify(v) })
+  const draft = { draft: thing, version: 0 }
+  await guest('post', '/my-draft', form(draft), 401, { logo })
+  await a('post', '/my-draft', form(draft), 400, { logo: Buffer.from('invalid') })
+  const saved = await a('post', '/my-draft', form(draft), 200, { logo })
+  assert.ok((await a('get', '/my-draft')).has_logo)
+  await a('get', '/my-draft/logo')
+  await other('get', '/my-draft/logo', null, 404)
+  const revision = await a('post', '/my-draft', { ...draft, version: saved.version })
+  await a('post', '/startups', { ...thing, draftVersion: saved.version }, 409)
+  const { id } = await a('post', '/startups', { ...thing, draftVersion: revision.version })
+  const path = '/startups/' + id
+  await a('get', '/my-draft/logo', null, 404)
+  assert.ok((await a('get', path)).logo_version)
+  assert.equal((await a('get', path)).problem, thing.problem)
+  const page = await other('get', path)
+  assert.equal(page.problem, undefined)
+  assert.equal(page.solution, undefined)
+  assert.ok(Buffer.isBuffer(await other('get', path + '/logo')))
+  await guest('get', '/showcase/' + id + '/logo', null, 404)
+  await other('patch', path, form(thing), 404, { logo })
+  const listing = { ...thing, visibility: 'public', showcase: true }
+  await a('patch', path, form(listing), 200, { logo })
+  const listed = await other('get', path)
+  assert.equal(listed.problem, thing.problem)
+  assert.notEqual(listed.logo_version, page.logo_version)
+  assert.equal(listed.founder_approved, undefined)
+  assert.ok((await other('get', '/startups?owner=' + a.id))[0].logo_version)
+  await guest('get', '/showcase/' + id + '/logo')
+  await a('patch', path, form({ ...listing, name: 'Will fail' }), 400, {
+    logo: Buffer.from('invalid'),
+  })
+  assert.equal((await a('get', path)).name, thing.name)
+  await a('patch', path, { ...listing, removeLogo: true })
+  await guest('get', '/showcase/' + id + '/logo', null, 404)
+  await other('get', path + '/logo', null, 404)
+  await a('patch', path, form({ ...thing, visibility: 'invite' }), 200, { logo })
+  await other('get', path + '/logo', null, 404)
+})
+test('Request queue keeps recipients and senders distinct and reports mentor averages in discovery', async () => {
+  const owner = await person('queueowner'),
+    mentor = await person('queuementor', 'mentor'),
+    other = await person('queuethird')
+  await db.rows("update profiles set status='approved' where id=$1", [mentor.id])
+  const { id } = await owner('post', '/startups', project)
+  const c = await owner('post', '/connections', {
+    kind: 'mentoring',
+    startup: id,
+    target: mentor.id,
+    note: 'Could you advise us on inventory?',
+  })
+  assert.equal((await mentor('get', '/inbox/unread')).requests, 1)
+  const inbox = await mentor('get', '/requests')
+  assert.equal(inbox.tab, 'review')
+  assert.equal(inbox.items[0].other_id, owner.id)
+  assert.equal(
+    (await owner('get', '/requests?dir=Sent&type=mentoring&startup=' + id)).counts.sent,
+    1
+  )
+  assert.equal((await other('get', '/requests?startup=' + id)).items.length, 0)
+  await owner('patch', '/connections/' + c.id, { status: 'accepted' }, 403)
+  await mentor('patch', '/connections/' + c.id, { status: 'accepted' })
+  assert.equal((await owner('get', '/requests?tab=active')).items[0].id, c.id)
+  await owner('patch', '/connections/' + c.id, { status: 'completed' })
+  assert.equal((await mentor('get', '/requests?tab=history')).counts.history, 1)
+  await owner('put', '/people/' + mentor.id + '/rating', { stars: 5 })
+  await other('put', '/people/' + mentor.id + '/rating', { stars: 4 })
+  const [p] = await owner('get', '/people?role=mentor&q=queuementor')
+  assert.equal(+p.rating, 4.5)
+  assert.equal(p.review_count, 2)
+})
+test('Staff actions are scoped, reversible and audited. Removal stops sharing and blocks owner overrides.', async () => {
+  const a = await person('staffmod'),
+    owner = await person('companymod'),
+    m = await person('staffinvitee', 'mentor'),
+    viewer = await person('readercompany')
+  await db.rows("update profiles set role='admin' where id=$1", [a.id])
+  await db.rows("update profiles set status='approved' where id=$1", [m.id])
+  const logo = await fs.readFile('client/public/img/nexusghar.png')
+  const listing = { ...project, name: 'SampleModeration', visibility: 'public', showcase: true }
+  const { id } = await owner('post', '/startups', { values: JSON.stringify(listing) }, 200, {
+    logo,
+  })
+  const path = '/startups/' + id,
+    admin = '/admin' + path,
+    act = (action) => ({ action, reason: 'Moderation test' })
+  await owner('get', '/admin/startups', null, 403)
+  await owner('patch', admin, act('remove'), 403)
+  await a('patch', admin, { action: 'remove', reason: '' }, 400)
+  assert.equal((await a('get', '/admin/startups?view=homepage&q=SampleModeration')).items[0].id, id)
+  await a('get', admin + '/logo')
+  await a('patch', admin, act('unlist'))
+  assert.ok(!(await owner('get', path)).showcase)
+  const role = {
+    kind: 'Team member',
+    title: 'Support',
+    pay: 'Paid',
+    terms: 'NPR 12000',
+    location: 'Remote',
+    hours: 6,
+    description: 'Support customers',
+  }
+  const opening = await owner('post', path + '/openings', role)
+  await viewer('post', '/connections', {
+    kind: 'application',
+    startup: id,
+    opening: opening.id,
+    note: 'My request',
+  })
+  await a('patch', admin, act('closeRoles'))
+  assert.equal((await owner('get', '/requests?tab=history')).items[0].status, 'closed')
+  const req = await owner('post', '/connections', {
+    kind: 'mentoring',
+    startup: id,
+    target: m.id,
+    note: 'An item',
+  })
+  const conn = '/connections/' + req.id
+  await m('patch', conn, { status: 'accepted' })
+  await m('post', conn + '/meetings', {
+    title: 'Review',
+    starts_at: new Date(Date.now() + 86400000).toISOString(),
+  })
+  await a('patch', admin, act('remove'))
+  await a('patch', admin, act('remove'), 409)
+  assert.equal((await a('get', '/admin/startups?view=removed&q=SampleModeration')).items.length, 1)
+  for (const member of [owner, m, viewer]) {
+    await member('get', path, null, 404)
+    await member('get', path + '/logo', null, 404)
+    assert.equal((await member('get', '/requests?startup=' + id)).items.length, 0)
+  }
+  await owner('post', path + '/archive', { archived: false }, 404)
+  await owner('get', path + '/workspace', null, 404)
+  await m('get', conn + '/messages', null, 404)
+  assert.equal(
+    (await db.one('select status from meetings where connection_id=$1', [req.id])).status,
+    'cancelled'
+  )
+  await a('patch', admin, act('restore'))
+  assert.ok((await owner('get', path)).archived)
+  await viewer('get', path, null, 404)
+  await owner('post', path + '/archive', { archived: false })
+  assert.ok(!(await owner('get', path)).funding)
+  await m('get', conn + '/messages', null, 403)
+  const account = '/admin/accounts/' + owner.id
+  await a('patch', '/admin/accounts/' + a.id, act('suspend'), 404)
+  await a('patch', account, act('suspend'))
+  await owner('get', '/me', null, 401)
+  await viewer('get', path, null, 404)
+  assert.equal(
+    (await a('get', '/admin/accounts?view=suspended&q=companymod')).items[0].id,
+    owner.id
+  )
+  await a('patch', account, act('reinstate'))
+  await owner('get', '/me', null, 401)
+  await viewer('get', path)
+  assert.equal(
+    (await a('get', '/admin')).audit.filter((e) => e.reason === 'Moderation test').length,
+    6
+  )
+})

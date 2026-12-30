@@ -1,4 +1,4 @@
-# NexusGhar Nepal · 0.3.0
+# NexusGhar Nepal · 0.4.0
 
 A full-stack pilot for Nepal's startup community. A general member can found a venture, join another team and work with a mentor or investor. Connections, permissions, milestones and messages are persisted in PostgreSQL.
 
@@ -10,7 +10,13 @@ General users and approved specialists land on Community. Discover startups, opp
 
 Open **My account → My profile** to change a portrait, professional details, work or session preferences and optional links. The top navigation inside a profile opens Overview, Ideas, Posts, Startups and Photos. Verification evidence stays private. The member profile does not publish an email address or a history of private connections.
 
-Back up your database, `.env` and `storage` before upgrading. The launcher applies migrations through 006. For an existing multi-profile account the earliest profile keeps its contact. Other profiles can be recovered with new contacts from **My account**. See the [start guide](NexusGhar_Start_Here.md) before upgrading.
+Back up your database, `.env` and `storage` before upgrading. The launcher applies migrations through 007. For an existing multi-profile account the earliest profile keeps its contact. Other profiles can be recovered with new contacts from **My account**. See the [start guide](NexusGhar_Start_Here.md) before upgrading.
+
+## Startup pages and requests
+
+Add a logo in **Create startup → Basics**. Open a listing to see the summary, optional customer problem, solution and open roles. Founders choose who can see confidential details. The Mentors directory shows each mentor's rating and review count. A member's verification badge applies to that person alone.
+
+The request inbox separates **Needs a reply**, **Sent**, **Active** and **History**. Personal introductions remain in **Messages**. Staff can review accounts and startup listings under **Admin console**. Deleting a listing hides it and revokes access. Only staff can return it to the founder's archive.
 
 ## First account
 

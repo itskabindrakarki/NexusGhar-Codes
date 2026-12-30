@@ -127,6 +127,18 @@ test('Profile, people lists, mentor feedback and a private message request acros
     await link(page, 'Back to chats').click()
     await expect(page.locator('.mailRow').first()).toContainText('Saraswati')
     await wide(page)
+    await page.goto('/mentors')
+    const score = page
+      .locator('.personTile')
+      .filter({ hasText: 'Saraswati Shah' })
+      .locator('.mentorScore')
+    await expect(score).toContainText('5.0')
+    await expect(score).toContainText('1 rating')
+    await wide(page)
+    await page.setViewportSize({ width: 1366, height: 900 })
+    await snap(page, 'directory')
+    await score.click()
+    await expect(page.locator('#mentor-reviews')).toContainText('Detailed feedback on pricing.')
   } finally {
     await mentor.close()
   }

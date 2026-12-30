@@ -27,6 +27,7 @@ erDiagram
     PROFILES ||--o| STARTUP_DRAFTS : saves
     PROFILES ||--o{ MEMBERSHIPS : joins
     STARTUPS ||--o{ MEMBERSHIPS : includes
+    STARTUPS ||--o| STARTUP_LOGOS : displays
     STARTUPS ||--o{ OPENINGS : lists
     STARTUPS ||--o{ WORK : tracks
     STARTUPS ||--o{ JOURNEY : records
@@ -64,7 +65,7 @@ erDiagram
     PROFILES o|--o{ AUDIT : acts
 ```
 
-The SQL migrations are authoritative for all 35 application tables, constraints, indexes and views. The runner has an additional `migrations` table. `active_profiles` excludes suspended accounts in internal queries. `directory` restricts who can appear as a member. `progress` groups active and completed milestones per startup. Profile skills and interests are PostgreSQL arrays. Certificates and achievements are validated JSON arrays. Reactions, memberships, reviews and visits have database uniqueness rules. The app computes view counts over Nepal dates. Meetings use `timestamptz`.
+The SQL migrations are authoritative for all 36 application tables, constraints, indexes and views. The runner has an additional `migrations` table. `active_profiles` excludes suspended accounts in internal queries. `directory` restricts who can appear as a member. `progress` groups active and completed milestones per startup. Profile skills and interests are PostgreSQL arrays. Certificates and achievements are validated JSON arrays. Reactions, memberships, reviews and visits have database uniqueness rules. The app computes view counts over Nepal dates. Meetings use `timestamptz`.
 
 ## One account per contact
 
@@ -79,6 +80,16 @@ Confirmation and recovery codes have a ten-minute lifetime, one-minute resend in
 Migration 004 adds an empty JSON object to each profile and a separate table of featured listings. PATCH /me validates an optional details object against the signed-in role. Omitting it preserves earlier details, including when a user updates a credential. GET /people/:id returns the allowed profile fields and member-visible follower counts. Role-specific details are independent of the email address, verification evidence, account plan and avatar storage key.
 
 Profile post queries apply author and section filters before pagination. The existing post audience rules govern Ideas and Photos. Approved mentors and investors can explicitly select a maximum of three listings using POST /me/featured. GET /startups with featuredBy checks both the selecting profile’s current public audience rights and the viewer’s access. Saved items and connections never populate this list. Private listings and archived listings cannot be featured.
+
+## Startup branding and moderation
+
+Migration 007 preserves existing listings and drafts. It adds an optional customer problem with the same access checks as the solution. Only authorized users can retrieve the encrypted logo through the applicable draft, listing, homepage or staff endpoint. The server decodes a single JPEG, PNG or WebP file up to 5 MB, re-encodes it as WebP within 640 pixels and stores encrypted bytes in PostgreSQL. Keep the original `FILE_KEY` with the database backup. Logo versions change on replacement.
+
+`POST /my-draft`, `POST /startups` and `PATCH /startups/:id` accept JSON or multipart form data containing one JSON string named `values` and an image named `logo`. Omit both logo changes and `removeLogo` to retain an existing image. Use `removeLogo: true` without a file to clear it. Publishing the saved version transfers the draft image in the same transaction.
+
+`GET /requests` returns tab counts and up to 20 items at an offset. `tab` accepts `review`, `sent`, `active` or `history`. Startup, type and direction links use the same scope for counts and rows. `GET /inbox/unread` also carries the number of incoming startup decisions.
+
+`GET /admin/startups` and `GET /admin/accounts` support pagination, search and status views. Corresponding PATCH operations require an administrator and a reason. A moderation hold sets `removed_at` and archives the startup. Owner access cannot override this hold. Releasing it leaves the venture archived. Only accounts suspended through the staff workflow are eligible for reinstatement. Activity rows record the acting staff member, subject and reason.
 
 ## Workspaces, drafts and charts
 
@@ -96,11 +107,11 @@ Migration 005 extends the allowed work types to include resources and indexes ta
 | Homepage and login | `entry.jsx` | `auth.js`, `contact.js`, `startups.js` |
 | Role profiles | `profile.jsx`, `profile-editor.jsx`, `profile.css` | `network.js`, `profile-details.js`, `startups.js` |
 | Social posts, views and saves | `social.jsx`, `management.jsx`, `dashboards.jsx`, `ViewChart.jsx` | `network.js`, `storage.js` |
-| Startup, member discovery and recruitment | `startups.jsx`, `editor.jsx` | `startups.js`, `teams.js`, `access.js` |
+| Startup, member discovery and recruitment | `startups.jsx`, `editor.jsx` | `startups.js`, `branding.js`, `teams.js`, `access.js` |
 | Work and progress | `workspace.jsx`, `tasks.jsx` | `workspace.js`, `database/migrations/005_workspace_resources.sql` |
-| Requests, chat, meetings, calendar and reporting | `connect.jsx` | `inbox.js`, `teams.js`, `network.js` |
-| Approval and moderation | `management.jsx`, `profile-editor.jsx` | `admin.js`, `verification.js` |
-| Styles and brand | `design.css`, `style.css`, `members.css`, `client/public/img` | Static client build |
+| Requests, chat, meetings, calendar and reporting | `requests.jsx`, `connect.jsx` | `inbox.js`, `teams.js`, `network.js` |
+| Approval and moderation | `management.jsx`, `records.jsx`, `profile-editor.jsx` | `admin.js`, `moderation.js`, `verification.js` |
+| Styles and brand | `design.css`, `style.css`, `members.css`, `refinements.css`, `client/public/img` | Static client build |
 
 ## API usage
 

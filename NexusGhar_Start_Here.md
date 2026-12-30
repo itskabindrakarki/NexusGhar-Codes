@@ -1,20 +1,22 @@
 # NexusGhar Nepal · Start with your own accounts
 
-A new installation of version 0.3.0 starts with **zero accounts or posts**. Each person signs up with an email address or a mobile number and a password. There is no preset administrator password.
+A new installation of version 0.4.0 starts with **zero accounts or posts**. Each person signs up with an email address or a mobile number and a password. There is no preset administrator password.
 
 ## Updating an existing installation on Windows
 
 Keep your existing project, private .env file, .local folder, storage folder and PostgreSQL volume together. The original file key unlocks the existing uploads. Take a database backup before migrating any important data. See docs/OPERATIONS.md.
 
 1. Stop the app with **Ctrl+C**. In VS Code, open PowerShell in the existing Git checkout that contains `package.json`. Check `git status` and save your own changes first.
-2. Fetch the update and select the branch that contains this version. Check `package.json` for version `0.3.0`. If you use an extracted copy, keep your original copy safe and transfer only the updated source into a working copy that still has your local settings and storage.
+2. Fetch the update and select the branch that contains this version. Check `package.json` for version `0.4.0`. If you use an extracted copy, keep your original copy safe and transfer only the updated source into a working copy that still has your local settings and storage.
 3. Start Docker Desktop and run the launcher.
 
 ```powershell
 npm.cmd run local
 ```
 
-The launcher applies migration 006 automatically. The first profile keeps the original login. Additional profiles retain their activity and are held for the owner. Sign in to the original account, open **My account → Recover previous profiles**, choose one, confirm a different unused email or phone with the code and set a new password. Repeat for each extra profile. Existing approved profiles keep their approval. Old pending requests need a new submission with photos.
+The launcher applies migrations through 007 automatically. Your existing ventures keep their summary, solution and visibility. You can add a logo and customer problem later in **My startups**.
+
+If you are upgrading from a version with several profiles on one login, the first profile keeps the original login. Additional profiles retain their activity and are held for the owner. Sign in to the original account, open **My account → Recover previous profiles**, choose one, confirm a different unused email or phone with the code and set a new password. Repeat for each extra profile. Existing approved profiles keep their approval. Old pending requests need a new submission with photos.
 
 For a compiled Express deployment, rebuild with `npm run build` and apply migrations before starting the server. To return to an older release after migration, restore the matching database backup and files in an isolated environment first.
 
@@ -65,11 +67,12 @@ These files are a local testing aid. Anyone with access to them could verify a c
 - In a new Community post, use **Post about** to choose a public startup you own. The post appears in **Startup updates** on that venture and follows its audience. You can also select **Share update** there to post directly. Leave the personal option selected for other posts.
 - Click a profile's **followers** or **following** count to open its list. Open **Message** on a member's profile to send one introduction. The recipient can accept or decline. On your own profile **Messages** opens your inbox.
 - In **Messages** search for a person or startup, filter by role or choose **Unread**, **Requests** or **Startups**. Personal messages do not create a team membership or a document grant.
-- Choose **Rate mentor** on another member's mentor profile. Give one to five stars and an optional public comment. Mentors see the average, count and recent feedback on their dashboard.
+- Choose **Rate mentor** on another member's mentor profile. Give one to five stars and an optional public comment. Open **Mentors** to compare averages and rating counts. Select a score to read the feedback. Mentors see their own results on the dashboard.
+- In **Requests**, **Mentoring requests** or **Deal pipeline**, check **Needs a reply** for incoming requests. A card names the other person, startup and request type. **Sent** shows requests waiting on someone else. Go to **Active** to continue an accepted connection or **History** to find past decisions.
 
 Open **Views** to check your last 7 or 30 days of activity. Your own visits are excluded. Other members appear only as totals by day and role.
 
-If you are a general user, choose **Create startup** and complete **Basics**, **Goals** and **Visibility**. **Save draft** keeps one private draft for your profile. Open **Create startup** again to continue.
+If you are a general user, choose **Create startup** and complete **Basics**, **Goals** and **Visibility**. Use **Basics** to choose an optional JPG, PNG or WebP logo up to 5 MB. Under **Goals**, describe the customer's problem and how you solve it. Private listings protect both sections. **Save draft** keeps one private draft for your profile, including its logo. Open **Create startup** again to continue.
 
 Choose **Workspace** to see your assignments across teams. Open a startup to see its task board, milestones, resources, updates and team. Completing an assigned task in **My schedule** also updates that task in the team workspace.
 
@@ -104,6 +107,12 @@ On macOS or Linux use `npm run admin`. Enter an unused administrator email, a di
 Use [Admin login](http://localhost:5173/login/admin) in another browser profile or private window. A member can open their own profile and select the verification shield. They submit a passport-size photo plus at least one clear photo of a citizenship certificate, passport or driving licence. Each file can be a JPEG, PNG or WebP up to 5 MB. Tests should use fictional images only.
 
 Select **Request review**. Staff can open the private images in **Verification**, then approve or reject the submission. Pending requests can be withdrawn. Photos are removed from the live database on withdrawal or decision. Pending files become inaccessible after seven days and are cleaned up by the server. Founders need approval for fundraising. Mentors and investors need approval for community access.
+
+### Moderate a listing or account
+
+Open **Admin console → Startups**, search by startup or founder and select **Manage**. Use **Remove from homepage** to remove a feature or **Close open roles** to stop recruiting. **Delete startup** hides the listing and updates, closes roles and project conversations, cancels outstanding meetings and revokes file grants. The team and records remain. Staff can restore it under **Removed**. The founder must then review and restore it from their archive.
+
+In **Accounts**, staff can suspend a member to revoke their sessions, or reinstate a suspended member. For each of these actions, check the target and enter a reason. The activity log records the action and reason. The founder receives the reason for startup actions. Leave private documents and contact details out of the reason.
 
 ## Enable real delivery and access for other people
 

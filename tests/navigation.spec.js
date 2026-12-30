@@ -105,9 +105,7 @@ test('New founder verifies an email, creates a private startup and posts an equi
   await page.getByLabel('Startup name').fill('Pokhara Growers')
   await page.getByLabel('Industry').selectOption('Agriculture')
   await page.getByLabel('City or district').fill('Pokhara')
-  await page
-    .getByLabel('Summary and customer problem')
-    .fill('Helping vegetable growers reach buyers.')
+  await page.getByLabel('Startup summary').fill('Helping vegetable growers reach buyers.')
   await page.getByRole('button', { name: 'Save draft' }).click()
   await page.getByRole('link', { name: /Resume draft/ }).click()
   await expect(page.getByLabel('Startup name')).toHaveValue('Pokhara Growers')

@@ -1,4 +1,4 @@
-import { Emblem, plural, Panel, Line } from './parts'
+import { MentorScore, Emblem, plural, Panel, Line } from './parts'
 import { useState, useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -14,7 +14,12 @@ import {
   Lock,
   Search,
   BriefcaseBusiness,
-  BadgeCheck,
+  Lightbulb,
+  Target,
+  ArrowDown,
+  Globe2,
+  Layers,
+  HandCoins,
   ChevronRight,
   PanelsTopLeft,
   Clock,
@@ -37,6 +42,7 @@ import {
   Save,
   Name,
   Heading,
+  Avatar,
   Pager,
   Filter,
   npr,
@@ -416,6 +422,7 @@ function Directory({ type, mine = false }) {
                     <Name p={p} />
                     <Save kind="person" id={p.id} />
                   </div>
+                  {p.role === 'mentor' && <MentorScore person={p} />}
                   <div className="row">
                     {p.skills.map((k) => (
                       <b className="chip" key={k}>
@@ -426,7 +433,6 @@ function Directory({ type, mine = false }) {
                   <p>{p.bio || p.focus}</p>
                   <small>
                     {p.interests.join(' · ')} {p.hours ? ` · ${p.hours} h/week` : ''}
-                    {p.rating ? ' · ★ ' + p.rating : ''}
                   </small>
                   <div className="row">
                     <Link className="btn" to={'/people/' + p.id}>
@@ -532,7 +538,6 @@ export function StartupTile({ s }) {
         <div className="lineInfo">
           <h2>
             <Link to={'/startup/' + s.id}>{s.name}</Link>
-            {s.founder_approved && <BadgeCheck aria-label="Approved founder" className="badge" />}
           </h2>
           <small>
             {s.category} · {s.city}
@@ -702,6 +707,149 @@ function StartupUpdates({ venture, owner }) {
     </section>
   )
 }
+function VentureStory({ s, member, owner, set, path }) {
+  const { me } = useApp()
+  const count = s.openings.filter((o) => o.open).length
+  const restricted = s.visibility !== 'public'
+  return (
+    <div className="ventureStory">
+      <header className="ventureBanner">
+        <Emblem s={s} size={76} />
+        <div>
+          <div className="ventureOverline">{s.category}</div>
+          <h1>{s.name}</h1>
+          <div className="ventureFacts">
+            <span>
+              <MapPin />
+              {s.city}
+            </span>
+            <span>
+              <Layers />
+              {s.stage}
+            </span>
+            <span>
+              {restricted ? <Lock /> : <Globe2 />}
+              {s.archived
+                ? 'Archived'
+                : s.visibility === 'invite'
+                  ? 'Invite only'
+                  : restricted
+                    ? 'Private'
+                    : 'Public'}
+            </span>
+          </div>
+        </div>
+        <Save kind="startup" id={s.id} />
+      </header>
+      <div className="ventureColumns">
+        <article className="card ventureCopy">
+          <section>
+            <h2>Summary</h2>
+            <p>{s.summary}</p>
+          </section>
+          {s.problem && (
+            <section>
+              <h2>
+                <span className="storySymbol problem">
+                  <Target />
+                </span>
+                Customer problem
+              </h2>
+              <p>{s.problem}</p>
+            </section>
+          )}
+          <section>
+            <h2>
+              <span className={'storySymbol' + (s.solution ? '' : ' locked')}>
+                {s.solution ? <Lightbulb /> : <Lock />}
+              </span>
+              Solution
+            </h2>
+            {s.solution ? (
+              <p>{s.solution}</p>
+            ) : (
+              <div className="protectedPitch">
+                <p>
+                  The founder keeps the problem and solution private. Request access to read the
+                  details.
+                </p>
+                {s.access_pending ? (
+                  <Link className="btn" to={'/requests?tab=sent&type=access&startup=' + s.id}>
+                    View pending request
+                  </Link>
+                ) : (
+                  <button className="primary" onClick={() => set('access')}>
+                    <Lock />
+                    Request solution access
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+        </article>
+        <aside className="ventureAside">
+          <section className="card ventureContact">
+            <h3>Founder</h3>
+            <Link to={'/people/' + s.owner_id} className="ventureFounder">
+              <Avatar p={s.owner} />
+              <b>{s.owner.name}</b>
+              <ChevronRight />
+            </Link>
+            {!owner && (
+              <Link className="btn" to={'/messages/p' + s.owner_id}>
+                <MessageCircle />
+                Message founder
+              </Link>
+            )}
+            {member && !s.archived && (
+              <Link className="btn primary" to={'/workspace/' + s.id}>
+                <PanelsTopLeft />
+                Open workspace
+              </Link>
+            )}
+            {owner && (
+              <>
+                {!s.archived && (
+                  <Link className="btn" to={'/edit/' + s.id}>
+                    Edit startup
+                  </Link>
+                )}
+                <Action
+                  to={path + '/archive'}
+                  body={{ archived: !s.archived }}
+                  confirm="This resets sharing and fundraising. Continue?"
+                >
+                  {s.archived ? 'Restore' : 'Archive'}
+                </Action>
+              </>
+            )}
+          </section>
+          {s.funding && (
+            <section className="card ventureFunding">
+              <h3>
+                <HandCoins />
+                Funding target
+              </h3>
+              <strong>{npr(s.goal)}</strong>
+              {me.role === 'investor' && (
+                <button className="primary" onClick={() => set('investment')}>
+                  Interested in investing
+                </button>
+              )}
+            </section>
+          )}
+          {!s.archived && count > 0 && (
+            <a className="card ventureJump" href="#open-roles">
+              <BriefcaseBusiness />
+              {plural(count, 'open role')}
+              <ArrowDown />
+            </a>
+          )}
+        </aside>
+      </div>
+    </div>
+  )
+}
 export function Project() {
   const { id } = useParams(),
     { me, run } = useApp(),
@@ -838,62 +986,12 @@ export function Project() {
                   <ChevronLeft />
                   {owner ? 'Manage startup' : 'Explore startups'}
                 </Link>
-                <Heading
-                  title={s.name}
-                  sub={[s.category, s.city, s.visibility, s.stage].join(' · ')}
-                >
-                  <Save kind="startup" id={s.id} />
-                </Heading>
-                <article className="card pad stack">
-                  <Link className="accent" to={'/people/' + s.owner_id}>
-                    Founder · {s.owner.name}
-                  </Link>
-                  <h3>Summary</h3>
-                  <p>{s.summary}</p>
-                  <h3>Solution</h3>
-                  {s.solution ? (
-                    <p>{s.solution}</p>
-                  ) : (
-                    <button onClick={() => set('access')}>
-                      <Lock />
-                      Request solution access
-                    </button>
-                  )}
-                  {s.funding && <b>Raising {npr(s.goal)}</b>}
-                  <div className="row">
-                    {member && !s.archived && (
-                      <Link className="primary" to={'/workspace/' + s.id}>
-                        Open workspace
-                      </Link>
-                    )}
-                    {owner && (
-                      <>
-                        {!s.archived && (
-                          <Link className="btn" to={'/edit/' + s.id}>
-                            Edit startup
-                          </Link>
-                        )}
-                        <Action
-                          to={path + '/archive'}
-                          body={{ archived: !s.archived }}
-                          confirm="This resets sharing and fundraising. Continue?"
-                        >
-                          {s.archived ? 'Restore' : 'Archive'}
-                        </Action>
-                      </>
-                    )}
-                    {me.role === 'investor' && s.funding && (
-                      <button className="primary" onClick={() => set('investment')}>
-                        Interested in investing
-                      </button>
-                    )}
-                  </div>
-                </article>
+                <VentureStory {...{ s, member, owner, set, path }} />
               </>
             )}
             {!s.archived && (
               <>
-                <div className="row between">
+                <div className="row between" id="open-roles">
                   <h2>Roles</h2>
                   {managing && (s.visibility === 'invite' || !s.audience.includes('general')) && (
                     <Link className="smallLink" to={'/edit/' + s.id}>

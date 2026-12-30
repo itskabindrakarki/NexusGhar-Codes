@@ -1,10 +1,17 @@
-# Release checks · 0.3.0
+# Release checks · 0.4.0
 
 Checks were run on Linux using Node 24, npm, native PostgreSQL 17.12, Playwright and headless Chromium. Only fictional records were used. The PostgreSQL process ran outside Docker. Emulated browser widths are different from physical device testing.
 
-## Account and community release
+## Startup and moderation release
 
-Run `npm run build`, `npm test` and `npm run test:ui` to check the production build, 24 API and database tests and 18 Chromium scenarios.
+The production build, 27 API and database tests and 20 Chromium scenarios passed. Run **npm run check**, **npm run openapi** and **npm run test:ui** to repeat the build, tests and schema export. Check the exported schema against the committed version.
+
+- The migration rehearsal carries a private startup and a saved draft through migration 007. The checks compare the old text, empty logo and new visibility state.
+- Logo tests cover saving a draft, publishing, homepage permission, image replacement and removal. Access checks protect the private problem and solution.
+- Browser checks cover the startup editor, public listing, request tabs and decisions, a mentor's directory score and the staff removal and restore flow. The new cases also check narrow screens.
+- Staff tests cover who can act, the reason for the action, visibility after removal, restoring to archive, revoking sessions and reinstating a member.
+
+## Account and community coverage
 
 - The migration rehearsal starts with a three-role account after migration 005. It checks that the original contact, activity and first session survive, other sessions are revoked and the database refuses an extra profile. Owner-only activation requires an unused confirmed contact.
 - Phone checks cover Nepal formats, duplicate registration across roles, wrong and reused codes, attempt limits, expiry and password recovery. Local files simulate delivery. No real SMS or government ID was used.

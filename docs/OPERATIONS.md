@@ -2,6 +2,10 @@
 
 The included Compose file is for local development. Its services bind to loopback, and its app uses development cookies and email fallback. Prepare a separate staging environment before inviting external users.
 
+## Upgrading to 0.4.0
+
+Back up the database, encryption key and private upload storage before migration 007. Deploy the server and rebuilt client together. The migration adds logo storage, a customer problem field, request indexes and moderation state. Existing listings have no image or problem until their owners add one. Smoke test a private draft, a public opt-in logo and a private solution with separate accounts. Verify removal and restoration on a test listing in staging. Staff restoration leaves the listing archived and all grants revoked.
+
 ## Build and deploy
 
 1. Choose an HTTPS domain, a PostgreSQL server, a persistent private upload directory, an SMTP provider and a process supervisor. Start with one application instance. Choose an owner for backups and abuse reports.
@@ -34,13 +38,13 @@ Replace the example email with one you control. Run the admin command only when 
 The Dockerfile builds static assets and installs runtime dependencies in a non-root image. In this example `/etc/nexusghar/runtime.env` is a protected file outside the project, `HOST=0.0.0.0` inside the container, `PORT=4100`, and `UPLOAD_DIR=/app/storage`. Use a database address reachable from the container. Container loopback does not reach a database on the host. The example assumes one app host, a named volume and a trusted external HTTPS proxy.
 
 ```sh
-docker build -t nexusghar:0.3.0 .
-docker run --rm --env-file /etc/nexusghar/runtime.env nexusghar:0.3.0 node database/migrate.js
+docker build -t nexusghar:0.4.0 .
+docker run --rm --env-file /etc/nexusghar/runtime.env nexusghar:0.4.0 node database/migrate.js
 docker volume create nexusghar-private
 docker run -d --name nexusghar-pilot --init --restart unless-stopped \
   --env-file /etc/nexusghar/runtime.env \
   -p 127.0.0.1:4100:4100 \
-  -v nexusghar-private:/app/storage nexusghar:0.3.0
+  -v nexusghar-private:/app/storage nexusghar:0.4.0
 docker exec -it nexusghar-pilot npm run admin -- staff@example.org "Pilot administrator"
 curl --fail http://127.0.0.1:4100/ready
 ```

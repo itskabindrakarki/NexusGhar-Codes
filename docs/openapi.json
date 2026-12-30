@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "NexusGhar API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "servers": [
     {
@@ -3188,6 +3188,165 @@
         }
       }
     },
+    "/my-draft/logo": {
+      "get": {
+        "tags": [
+          "my-draft"
+        ],
+        "summary": "GET /my-draft/logo · general",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/startups/{id}/logo": {
+      "get": {
+        "tags": [
+          "startups"
+        ],
+        "summary": "GET /startups/{id}/logo · member",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/showcase/{id}/logo": {
+      "get": {
+        "tags": [
+          "showcase"
+        ],
+        "summary": "GET /showcase/{id}/logo · public",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/admin/startups/{id}/logo": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "GET /admin/startups/{id}/logo · admin",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
     "/me/featured": {
       "post": {
         "tags": [
@@ -3345,6 +3504,25 @@
         "requestBody": {
           "required": true,
           "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "values",
+                  "logo"
+                ],
+                "properties": {
+                  "values": {
+                    "type": "string",
+                    "description": "JSON matching the application/json schema"
+                  },
+                  "logo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            },
             "application/json": {
               "schema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3374,6 +3552,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 2400
+                  },
+                  "problem": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 1200
                   },
                   "stage": {
                     "type": "string",
@@ -3422,6 +3605,9 @@
                     "default": "",
                     "type": "string",
                     "maxLength": 300
+                  },
+                  "removeLogo": {
+                    "type": "boolean"
                   },
                   "draftVersion": {
                     "type": "integer",
@@ -3534,6 +3720,25 @@
         "requestBody": {
           "required": true,
           "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "values",
+                  "logo"
+                ],
+                "properties": {
+                  "values": {
+                    "type": "string",
+                    "description": "JSON matching the application/json schema"
+                  },
+                  "logo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            },
             "application/json": {
               "schema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3563,6 +3768,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 2400
+                  },
+                  "problem": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 1200
                   },
                   "stage": {
                     "type": "string",
@@ -3611,6 +3821,9 @@
                     "default": "",
                     "type": "string",
                     "maxLength": 300
+                  },
+                  "removeLogo": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -3700,6 +3913,25 @@
         "requestBody": {
           "required": true,
           "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "values",
+                  "logo"
+                ],
+                "properties": {
+                  "values": {
+                    "type": "string",
+                    "description": "JSON matching the application/json schema"
+                  },
+                  "logo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            },
             "application/json": {
               "schema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3732,6 +3964,11 @@
                         "default": "",
                         "type": "string",
                         "maxLength": 2400
+                      },
+                      "problem": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 1200
                       },
                       "stage": {
                         "type": "string",
@@ -3795,6 +4032,9 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "removeLogo": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -4363,6 +4603,40 @@
                 "additionalProperties": false
               }
             }
+          }
+        }
+      }
+    },
+    "/requests": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "GET /requests · member",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
           }
         }
       }
@@ -5501,6 +5775,222 @@
           },
           "409": {
             "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/admin/startups": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "GET /admin/startups · admin",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/admin/accounts": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "GET /admin/accounts · admin",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/admin/startups/{id}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "PATCH /admin/startups/{id} · admin",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "remove",
+                      "restore",
+                      "unlist",
+                      "closeRoles"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "action",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/accounts/{id}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "PATCH /admin/accounts/{id} · admin",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "suspend",
+                      "reinstate"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "action",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
           }
         }
       }

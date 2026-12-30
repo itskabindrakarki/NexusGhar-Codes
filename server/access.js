@@ -1,14 +1,14 @@
 import { need, found, approved, serialize } from './core.js'
 // $1 = profile, $2 = role, $3 = account. Always supply all three values.
-export const visible = `(s.owner_id=$1 or exists(select from memberships m where m.startup_id=s.id and m.profile_id=$1 and m.ended_at is null) or
+export const visible = `(s.removed_at is null and (s.owner_id=$1 or exists(select from memberships m where m.startup_id=s.id and m.profile_id=$1 and m.ended_at is null) or
  (not s.archived and exists(select from directory d where d.id=s.owner_id and d.account_id<>$3) and
  ((s.visibility<>'invite' and $2=any(s.audience) and ($2<>'investor' or s.funding and exists(select from directory d where d.id=s.owner_id and d.approved))) or
- exists(select from connections c where c.startup_id=s.id and $1 in (c.sender_id,c.recipient_id) and c.status in ('pending','shortlisted','accepted')))))`
+ exists(select from connections c where c.startup_id=s.id and $1 in (c.sender_id,c.recipient_id) and c.status in ('pending','shortlisted','accepted'))))))`
 export const viewer = (q) => [q.uid, q.me.role, q.me.account_id]
 export async function project(q, sid, permission = 'read') {
   const s = found(
     await q.one(
-      `select s.*,exists(select from memberships where startup_id=s.id and profile_id=$1 and ended_at is null) teammate,
+      `select s.*,(select version from startup_logos where startup_id=s.id) logo_version,exists(select from memberships where startup_id=s.id and profile_id=$1 and ended_at is null) teammate,
  exists(select from connections where startup_id=s.id and sender_id=$1 and kind='access' and status='accepted') granted
  from startups s where s.id=$4 and ${visible} for share of s`,
       [...viewer(q), sid]
@@ -19,7 +19,10 @@ export async function project(q, sid, permission = 'read') {
   if (permission === 'team') need(owner || s.teammate)
   if (permission !== 'read' && permission !== 'owner')
     need(!s.archived, 409, 'This startup is archived.')
-  if (!owner && !s.teammate && !s.granted && s.visibility !== 'public') delete s.solution
+  if (!owner && !s.teammate && !s.granted && s.visibility !== 'public') {
+    delete s.solution
+    delete s.problem
+  }
   return s
 }
 export async function noConflict(q, sid, account) {
@@ -61,7 +64,7 @@ export async function limit(q, kind) {
 export async function connection(q, cid, lock = false) {
   const c = found(
     await q.one(
-      `select c.*,s.owner_id,s.name,s.archived,s.funding from connections c join startups s on s.id=c.startup_id where c.id=$1 and $2 in (sender_id,recipient_id) ${lock ? 'for update of c' : ''}`,
+      `select c.*,s.owner_id,s.name,s.archived,s.funding from connections c join startups s on s.id=c.startup_id where c.id=$1 and s.removed_at is null and $2 in (sender_id,recipient_id) ${lock ? 'for update of c' : ''}`,
       [cid, q.uid]
     )
   )

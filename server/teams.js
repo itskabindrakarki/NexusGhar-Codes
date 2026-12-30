@@ -138,13 +138,52 @@ export function teamRoutes(r) {
     { status: z.enum(['shortlisted', 'accepted', 'declined', 'withdrawn', 'closed', 'completed']) },
     transition
   )
+  r('get', '/requests', 'member', null, async (q) => {
+    const query = q.req.query
+    const args = [
+      q.uid,
+      query.startup ? id.parse(query.startup) : 0,
+      z
+        .enum(['', 'invitation', 'application', 'mentoring', 'investment', 'access'])
+        .parse(query.type || ''),
+      z.enum(['', 'Sent', 'Received']).parse(query.dir || ''),
+    ]
+    // Compute tab counts independently of the visible page. Use the same
+    // audience and direction for both the count and the actual request list.
+    const available = `with queue as (
+      select c.*,s.name,s.owner_id,o.title,o.pay,p.name other_name,p.id other_id,p.role other_role,p.avatar_key is not null other_photo,
+      case when c.status in ('pending','shortlisted') then case when c.recipient_id=$1 then 'review' else 'sent' end
+        when c.status='accepted' then 'active' else 'history' end as bucket
+      from connections c join startups s on s.id=c.startup_id join active_profiles p on p.id=case when c.sender_id=$1 then c.recipient_id else c.sender_id end
+      left join openings o on o.id=c.opening_id
+      where $1 in(c.sender_id,c.recipient_id) and s.removed_at is null and ($2=0 or s.id=$2)
+        and ($3='' or c.kind=$3) and ($4='' or ($4='Sent' and c.sender_id=$1) or ($4='Received' and c.recipient_id=$1)))`
+    const counts = { review: 0, sent: 0, active: 0, history: 0 }
+    for (const t of await q.rows(
+      available + ' select bucket,count(*)::int n from queue group by bucket',
+      args
+    ))
+      counts[t.bucket] = t.n
+    const tab = query.tab
+      ? z.enum(['review', 'sent', 'active', 'history']).parse(query.tab)
+      : Object.keys(counts).find((k) => counts[k]) || 'review'
+    const offset = Math.max(0, Math.min(100000, parseInt(query.offset) || 0))
+    const items = await q.rows(
+      available +
+        ` select q.*,de.state deal,de.founder_npr,de.investor_npr,rev.stars
+      from queue q left join deals de on de.connection_id=q.id left join reviews rev on rev.connection_id=q.id
+      where q.bucket=$5 order by q.updated_at desc,q.id desc limit 20 offset $6`,
+      [...args, tab, offset]
+    )
+    return { items, tab, counts, offset }
+  })
   r('get', '/connections', 'member', null, (q) =>
     q.rows(
-      `select c.*,s.name,s.owner_id,o.title,p.name other_name,p.id other_id,p.avatar_key is not null other_photo,de.state deal,de.founder_npr,de.investor_npr,
+      `select c.*,s.name,s.owner_id,o.title,(select version from startup_logos where startup_id=s.id) logo_version,p.name other_name,p.id other_id,p.avatar_key is not null other_photo,de.state deal,de.founder_npr,de.investor_npr,
  (select count(*)::int from messages where connection_id=c.id and author_id<>$1 and read_at is null) unread,rev.stars
  from connections c join startups s on s.id=c.startup_id join active_profiles p on p.id=case when c.sender_id=$1 then c.recipient_id else c.sender_id end
  left join openings o on o.id=c.opening_id left join deals de on de.connection_id=c.id left join reviews rev on rev.connection_id=c.id
- where $1 in(c.sender_id,c.recipient_id) order by updated_at desc,c.id desc limit $2 offset $3`,
+ where $1 in(c.sender_id,c.recipient_id) and s.removed_at is null order by c.updated_at desc,c.id desc limit $2 offset $3`,
       [q.uid, ...pagination(q)]
     )
   )

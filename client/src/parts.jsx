@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import {
   Sprout,
+  Star,
   Dumbbell,
   Rocket,
   HeartPulse,
@@ -14,7 +15,8 @@ import {
   CheckCircle2,
   ChevronRight,
 } from 'lucide-react'
-import { useApp, day } from './ui'
+import { useState, useEffect } from 'react'
+import { useApp, day, call } from './ui'
 
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 export const dateInNepal = (t) =>
@@ -55,15 +57,66 @@ const icons = [
   [/eco|green|energy/i, Leaf, 1],
   [/commerce|retail/i, PackageOpen, 3],
 ]
-export function Emblem({ s, size = 43 }) {
+export function MentorScore({ person: p }) {
+  const total = Number(p.review_count || 0)
+  return (
+    <Link
+      to={'/people/' + p.id + (total ? '?tab=overview#mentor-reviews' : '')}
+      className={'mentorScore' + (total ? '' : ' unrated')}
+    >
+      <Star aria-hidden="true" />
+      {total ? (
+        <>
+          <strong>{Number(p.rating).toFixed(1)}</strong>
+          <span>/ 5</span>
+          <small>{plural(total, 'rating')}</small>
+        </>
+      ) : (
+        <>
+          <strong>New mentor</strong>
+          <small>No ratings yet</small>
+        </>
+      )}
+    </Link>
+  )
+}
+export function BrandImage({ path, alt, fallback }) {
+  const [file, set] = useState()
+  useEffect(() => {
+    let active = true,
+      local
+    call(path, 'get', null, true, true)
+      .then((image) => {
+        if (active) set({ path, src: (local = URL.createObjectURL(image)) })
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+      if (local) URL.revokeObjectURL(local)
+    }
+  }, [path])
+  return file?.path === path ? <img src={file.src} alt={alt} /> : fallback
+}
+export function Emblem({ s, size = 43, source = 'startups' }) {
   const [, Icon, i] = icons.find(([test]) => test.test(`${s.name} ${s.category}`)) || [
     null,
     Rocket,
     (s.id || 0) % 5,
   ]
   return (
-    <span aria-hidden="true" style={{ width: size, height: size }} className={'emblem emblem' + i}>
-      <Icon />
+    <span
+      style={{ width: size, height: size }}
+      className={'emblem emblem' + i + (s.logo_version ? ' brandMark' : '')}
+    >
+      {s.logo_version ? (
+        <BrandImage
+          path={'/' + source + '/' + s.id + '/logo?v=' + s.logo_version}
+          alt={s.name + ' logo'}
+          fallback={<Icon />}
+        />
+      ) : (
+        <Icon aria-hidden="true" />
+      )}
     </span>
   )
 }

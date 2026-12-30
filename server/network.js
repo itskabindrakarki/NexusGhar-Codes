@@ -93,7 +93,7 @@ export function networkRoutes(r) {
   )
   r('get', '/people', 'member', null, (q) =>
     q.rows(
-      `select ${publicFields},(select round(avg(stars),1) from mentor_feedback r join directory ap on ap.id=r.author_id where mentor_id=d.id) rating from directory d where d.account_id<>$1 and ($2='' or d.role=$2) and
+      `select ${publicFields},(select round(avg(stars),1) from mentor_feedback r join directory ap on ap.id=r.author_id where mentor_id=d.id) rating,(select count(*)::int from mentor_feedback r join directory ap on ap.id=r.author_id where mentor_id=d.id) review_count from directory d where d.account_id<>$1 and ($2='' or d.role=$2) and
  concat_ws(' ',name,heading,city,array_to_string(skills,' '),focus) ilike '%'||$3||'%' and ($4='' or $4=any(interests) or ($4='mine' and interests && $7::text[])) order by approved desc,name,id limit $5 offset $6`,
       [
         q.me.account_id,

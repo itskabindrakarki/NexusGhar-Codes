@@ -1,3 +1,4 @@
+import { Emblem } from './parts'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -138,7 +139,10 @@ export function Home() {
                     <small>
                       {s.category} · {s.city}
                     </small>
-                    <h3>{s.name}</h3>
+                    <div className="row">
+                      {s.logo_version && <Emblem s={s} source="showcase" size={41} />}
+                      <h3>{s.name}</h3>
+                    </div>
                     <p>{s.summary}</p>
                     <Link className="accent" to={me ? '/startup/' + s.id : '/login'}>
                       {me ? 'View startup' : 'Log in to explore'} <ArrowRight />

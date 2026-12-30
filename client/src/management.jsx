@@ -1,3 +1,4 @@
+import { Records } from './records'
 import React, { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -5,8 +6,8 @@ import { useApp, useData, Result, Action, Save, Heading, Modal, Form, Name, fmt,
 import { StartupTile } from './startups'
 import { Post } from './social'
 import { AccountCharts } from './ViewChart'
-import { Emblem, Metrics, Panel, Quiet, Line, longDate, shortDate, dateInNepal } from './parts'
-import { Users, Rocket, ShieldCheck, Flag, History, Search } from 'lucide-react'
+import { Metrics, Panel, Quiet, Line, longDate, shortDate, dateInNepal } from './parts'
+import { Users, Rocket, ShieldCheck, Flag, History } from 'lucide-react'
 import { Avatar, roles, SecureImage } from './ui'
 
 function IdentityReview({ id }) {
@@ -75,7 +76,7 @@ function Audit({ rows }) {
             </span>
           }
           title={a.name + ' · ' + a.action.replaceAll(/[._]/g, ' ')}
-          sub={fmt(a.created_at) + ' · ' + a.subject}
+          sub={[fmt(a.created_at), a.subject, a.reason].filter(Boolean).join(' · ')}
         />
       ))}
       {!rows.length && <Quiet>Account and moderation decisions will appear here.</Quiet>}
@@ -112,87 +113,6 @@ function Overview({ counts, registrations, audit, users }) {
           <Audit rows={audit.slice(0, 4)} />
         </Panel>
       </div>
-    </>
-  )
-}
-function Records({ companies, users }) {
-  const [text, search] = useState(''),
-    [filter, choose] = useState('')
-  const all = companies || users
-  const list = all.filter(
-    (r) =>
-      (!filter || (companies ? r.visibility : r.role) === filter) &&
-      [r.name, r.founder, r.city, r.category, r.email, r.phone, r.status, r.stage]
-        .join(' ')
-        .toLowerCase()
-        .includes(text.toLowerCase().trim())
-  )
-  return (
-    <>
-      <Heading
-        title={companies ? 'Startups' : 'Accounts'}
-        sub={
-          companies
-            ? 'Active startup listings, including restricted pages.'
-            : 'One row per profile. The overview counts each verified account once.'
-        }
-      />
-      <section className="card panel records">
-        <div className="panelTop">
-          <Search />
-          <input
-            type="search"
-            aria-label="Search records"
-            placeholder={
-              companies ? 'Search startups or founders' : 'Search names, emails or phone numbers'
-            }
-            value={text}
-            onChange={(e) => search(e.target.value)}
-          />
-          <select
-            aria-label="Filter records"
-            value={filter}
-            onChange={(e) => choose(e.target.value)}
-          >
-            <option value="">{companies ? 'All visibility' : 'All roles'}</option>
-            {(companies ? ['public', 'private', 'invite'] : ['general', 'mentor', 'investor']).map(
-              (k) => (
-                <option key={k} value={k}>
-                  {roles[k] || k}
-                </option>
-              )
-            )}
-          </select>
-        </div>
-        {list.map((r) =>
-          companies ? (
-            <Line
-              key={r.id}
-              icon={<Emblem s={r} />}
-              title={r.name}
-              sub={[r.founder, r.city, r.category, r.stage].filter(Boolean).join(' · ')}
-              after={<span className="chip">{r.visibility}</span>}
-            />
-          ) : (
-            <Line
-              key={r.id}
-              icon={<Avatar p={{ id: r.id, name: r.name }} />}
-              title={r.name}
-              sub={roles[r.role] + ' · ' + (r.email || r.phone)}
-              after={
-                <>
-                  <span className={'chip ' + r.status}>{r.status}</span>
-                  <Link className="paleBtn" to={'/admin/reviews?profile=' + r.id}>
-                    Details
-                  </Link>
-                </>
-              }
-            />
-          )
-        )}
-        {!list.length && <Quiet>No matching records.</Quiet>}
-        {all.length === 250 && <Quiet>Showing the first 250 records.</Quiet>}
-      </section>
     </>
   )
 }
@@ -266,14 +186,14 @@ export function Admin() {
     close = () => show(null)
   return (
     <Result state={state}>
-      {({ users, counts, reports, deals, audit, companies, registrations }) => (
+      {({ users, counts, reports, deals, audit, registrations }) => (
         <div className="stack portal">
           {!path ? (
             <Overview {...{ counts, registrations, users, audit }} />
           ) : path === 'accounts' ? (
-            <Records users={users} />
+            <Records key="accounts" />
           ) : path === 'startups' ? (
-            <Records companies={companies} />
+            <Records key="startups" company />
           ) : path === 'log' ? (
             <>
               <Heading title="Activity log" sub="Recent account and moderation decisions." />

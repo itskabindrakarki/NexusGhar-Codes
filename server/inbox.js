@@ -39,7 +39,13 @@ async function peer(q) {
 }
 export function inboxRoutes(r) {
   r('get', '/inbox/unread', 'member', null, (q) =>
-    q.one(pairs + ' select coalesce(sum(unread),0)::int total from threads', [q.uid])
+    q.one(
+      pairs +
+        ` select coalesce(sum(unread),0)::int total,
+ (select count(*)::int from connections c join active_profiles p on p.id=c.sender_id
+   where c.recipient_id=$1 and c.status in ('pending','shortlisted')) requests from threads`,
+      [q.uid]
+    )
   )
   r('get', '/inbox', 'member', null, async (q) => {
     const query = q.req.query
