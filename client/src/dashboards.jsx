@@ -42,10 +42,10 @@ const count = (rows) => rows.reduce((n, r) => n + r.views, 0)
 const sentApps = '/requests?type=application&dir=Sent',
   invites = '/requests?type=invitation&dir=Received'
 const viewGroups = [
-  ['founder', 'Founders', '#007e75'],
-  ['mentor', 'Mentors', '#4673d1'],
-  ['investor', 'Investors', '#8862cb'],
-  ['general', 'Other members', '#d98a35'],
+  ['founder', 'Founders', 'var(--ng-role-founder)'],
+  ['mentor', 'Mentors', 'var(--ng-role-mentor)'],
+  ['investor', 'Investors', 'var(--ng-role-investor)'],
+  ['general', 'Other members', 'var(--ng-role-general)'],
 ]
 
 function Traffic({ data, period, source, compact = false }) {

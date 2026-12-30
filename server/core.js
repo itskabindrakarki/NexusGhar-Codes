@@ -54,7 +54,7 @@ export async function current(q, req) {
 }
 export const spec = {
   openapi: '3.1.0',
-  info: { title: 'NexusGhar API', version: '0.4.0' },
+  info: { title: 'NexusGhar API', version: '0.4.1' },
   servers: [{ url: '/api/v1' }],
   paths: {},
   components: {

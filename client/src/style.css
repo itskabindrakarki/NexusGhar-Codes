@@ -13,12 +13,12 @@
   font-display: swap;
 }
 :root {
-  --ink: #102b46;
-  --teal: #00766f;
-  --light: #e3f5f1;
-  --line: #dce5eb;
-  --muted: #52687b;
-  --bg: #f4f7f9;
+  --ink: var(--ng-ink);
+  --teal: var(--ng-teal);
+  --light: var(--ng-light);
+  --line: var(--ng-line);
+  --muted: var(--ng-muted);
+  --bg: var(--ng-bg);
   --gap: 21px;
   color: var(--ink);
   background: var(--bg);
@@ -126,21 +126,28 @@ button:hover,
   background: #f6fffc;
 }
 :focus-visible {
-  outline: 3px solid #27aba0;
+  box-shadow: 0 0 0 3px var(--ng-focus-gap);
+  outline: 3px solid var(--ng-focus-ring);
   outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
 }
 :disabled {
   opacity: 0.58;
   cursor: default;
 }
 .primary {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: white;
+  background: var(--ng-button-bg);
+  border-color: var(--ng-button-bg);
+  color: var(--ng-button-text);
 }
 .primary:hover {
-  color: white;
-  background: #005d58;
+  color: var(--ng-button-text);
+  background: var(--ng-button-hover);
+  border-color: var(--ng-button-hover);
 }
 .accent {
   color: var(--teal);
@@ -148,8 +155,8 @@ button:hover,
 }
 .active,
 .selected {
-  color: #00625d;
-  background: var(--light);
+  color: var(--ng-active-tab-text);
+  background: var(--ng-active-tab-bg);
 }
 .icon,
 .plain,
@@ -175,10 +182,10 @@ svg {
   margin-left: 4px;
 }
 .badge.general {
-  fill: #236abe;
+  fill: var(--ng-role-general);
 }
 .badge.investor {
-  fill: #b17a1a;
+  fill: var(--ng-role-investor);
 }
 label {
   display: grid;
@@ -191,8 +198,8 @@ select,
 textarea {
   display: block;
   width: 100%;
-  background: white;
-  border: 1px solid #c7d4dc;
+  background: var(--ng-surface);
+  border: 1px solid var(--ng-control);
   border-radius: 9px;
   padding: 11px 13px;
   min-height: 46px;
@@ -237,7 +244,7 @@ hr {
 }
 .card,
 .empty {
-  background: white;
+  background: var(--ng-surface);
   border-radius: 16px;
   border: 1px solid var(--line);
   box-shadow: 0 3px 10px #19385404;
@@ -258,11 +265,17 @@ hr {
 }
 .error,
 .danger {
-  color: #a62929;
+  color: var(--ng-error);
+}
+button.danger:not(.plain),
+button.danger:hover {
+  color: var(--ng-error);
+  background: var(--ng-error-bg);
+  border-color: var(--ng-error);
 }
 .error,
 .notice {
-  background: #fff0ef;
+  background: var(--ng-error-bg);
   border-radius: 10px;
   padding: 13px;
 }
@@ -348,7 +361,7 @@ dialog .rail {
   position: sticky;
   top: 0;
   z-index: 15;
-  background: white;
+  background: var(--ng-surface);
   border-bottom: 1px solid var(--line);
 }
 .top > div {
@@ -657,12 +670,13 @@ dialog .rail {
   border: 0;
   border-radius: 0;
   background: none;
-  padding: 8px 2px 12px;
+  padding: 8px 8px 12px;
   color: var(--muted);
   border-bottom: 3px solid transparent;
 }
 .tabs [aria-pressed='true'] {
-  color: var(--teal);
+  background: var(--ng-active-tab-bg);
+  color: var(--ng-active-tab-text);
   border-color: var(--teal);
 }
 progress {
@@ -716,7 +730,7 @@ progress {
   margin: auto;
 }
 .landing {
-  background: white;
+  background: var(--ng-surface);
 }
 .landing .top {
   font-weight: 700;
@@ -787,10 +801,8 @@ progress {
   font-size: 0.97rem;
   padding-inline: 22px;
 }
-.hero .primary {
-  background: #89ead5;
-  border-color: #89ead5;
-  color: #083632;
+.hero .primary:not(:focus-visible) {
+  box-shadow: 0 0 0 1px #ffffff80;
 }
 .hero .btn {
   color: white;
@@ -823,7 +835,7 @@ footer {
 }
 .entry {
   min-height: 100dvh;
-  background: white;
+  background: var(--ng-surface);
   display: grid;
   grid-template-columns: 47fr 53fr;
 }
@@ -1307,14 +1319,14 @@ fieldset label.skill {
 }
 fieldset label.skill:has(input:not(:checked)) {
   color: var(--muted);
-  background: white;
+  background: var(--ng-surface);
   border-color: var(--line);
 }
 .outbox {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 18px;
-  background: white;
+  background: var(--ng-surface);
   gap: 11px;
 }
 .outbox ol {

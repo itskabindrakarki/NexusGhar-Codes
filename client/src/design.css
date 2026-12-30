@@ -1,6 +1,5 @@
 /* Signed-in layout. The public site and its artwork keep their own styles. */
 .appView {
-  --muted: #586d81;
   --gap: 22px;
   --rail: clamp(232px, 19.5vw, 267px);
   --outer: min(1360px, 94%);
@@ -89,8 +88,11 @@
   padding-top: 3px;
   color: #405871;
 }
+.signedTop nav.mainTabs a.active {
+  background: var(--ng-active-tab-bg);
+}
 .signedTop nav.mainTabs a:is(:hover, .active) {
-  color: var(--teal);
+  color: var(--ng-active-tab-text);
   font-weight: 700;
 }
 .appView .rail > .identity {
@@ -124,7 +126,7 @@
 }
 .appView .rail nav a.active {
   box-shadow: none;
-  color: #006e66;
+  color: var(--ng-active-tab-text);
 }
 .appView .rail nav[aria-label='Overview'] a {
   font-weight: 600;
@@ -261,10 +263,10 @@
   inset: 0 auto 0 0;
   max-height: none;
   width: var(--adminRail);
-  background: #102a43;
+  background: var(--ng-ink);
 }
 .consoleView .rail.consoleRail {
-  background: #102a43;
+  background: var(--ng-ink);
   min-height: 100dvh;
   color: white;
   padding: 0 17px;
@@ -280,7 +282,7 @@
   gap: 10px;
 }
 .adminBrand .logo img {
-  background: white;
+  background: var(--ng-surface);
   padding: 3px;
   width: 36px;
   height: 36px;
@@ -395,15 +397,15 @@
 }
 .color1 {
   background: #e9f1ff;
-  color: #255dbe;
+  color: var(--ng-blue);
 }
 .color2 {
   background: #f0eafd;
   color: #6946c6;
 }
 .color3 {
-  background: #fff1e6;
-  color: #bf511a;
+  background: var(--ng-warning-bg);
+  color: var(--ng-warning);
 }
 .consoleView .metric {
   gap: 14px;
@@ -503,7 +505,7 @@ a.panelLine:hover {
   background: var(--light);
   border: 1px solid #b9e0db;
   border-radius: 9px;
-  color: #005f5c;
+  color: var(--ng-active-tab-text);
   padding: 8px 14px;
   justify-content: center;
 }
@@ -526,16 +528,16 @@ a.panelLine:hover {
   text-transform: capitalize;
 }
 .chip:is(.pending, .in_progress, .proposed) {
-  background: #fff0df;
-  color: #a74610;
+  background: var(--ng-warning-bg);
+  color: var(--ng-warning);
 }
 .chip:is(.done, .approved, .accepted, .shortlisted, .completed) {
-  background: #dff5e8;
-  color: #007345;
+  background: var(--ng-success-bg);
+  color: var(--ng-success);
 }
 .chip:is(.rejected, .revoked, .declined) {
-  background: #fde9e6;
-  color: #a6332c;
+  background: var(--ng-error-bg);
+  color: var(--ng-error);
 }
 .venture {
   padding: 0 22px 18px;
@@ -550,7 +552,7 @@ a.panelLine:hover {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   text-align: center;
-  background: #f4f7f9;
+  background: var(--ng-bg);
   padding: 10px 5px;
   border-radius: 13px;
 }
@@ -667,8 +669,8 @@ i.orange {
   white-space: nowrap;
 }
 .period [aria-pressed='true'] {
-  color: #005f5c;
-  background: white;
+  color: var(--ng-active-tab-text);
+  background: var(--ng-surface);
   box-shadow: 0 1px 5px #15435b24;
   font-weight: 700;
 }
@@ -857,7 +859,7 @@ i.orange {
   align-items: center;
   gap: 12px;
   border: 1px solid var(--line);
-  background: white;
+  background: var(--ng-surface);
   border-radius: 13px;
   padding: 16px;
   min-height: 82px;
@@ -869,9 +871,9 @@ i.orange {
   height: 23px;
 }
 .spaceLinks a[aria-current] {
-  background: #e2f5f1;
-  border-color: #08817a;
-  color: #005f5c;
+  background: var(--ng-active-tab-bg);
+  border-color: var(--teal);
+  color: var(--ng-active-tab-text);
 }
 .spacePicker {
   display: none;
@@ -908,10 +910,16 @@ i.orange {
   max-width: 170px;
   margin-left: auto;
 }
+.workTabs button {
+  padding-inline: 7px;
+}
+.workTabs [aria-pressed='true'] {
+  background: var(--ng-active-tab-bg);
+}
 .workTabs [aria-pressed='true'],
 .workTabs button:hover,
 .workTabs select:has(option:not([disabled]):checked) {
-  color: var(--teal);
+  color: var(--ng-active-tab-text);
   border-color: currentColor;
   font-weight: bold;
 }
@@ -974,7 +982,7 @@ i.orange {
 }
 .taskBoard h3 span {
   font-size: 0.8rem;
-  color: #005f5c;
+  color: var(--ng-active-tab-text);
   background: var(--light);
   padding: 3px 7px;
   border-radius: 6px;
@@ -1296,7 +1304,7 @@ i.orange {
   .workTabs button,
   .workTabs select {
     min-height: 39px;
-    padding: 8px 0;
+    padding: 8px 6px;
     font-size: 0.88rem;
   }
   .workTabs select {
@@ -1707,7 +1715,7 @@ i.orange {
   height: 6px;
 }
 [aria-pressed='true'] .dayDots i {
-  background: white;
+  background: var(--ng-surface);
 }
 .legend,
 .dayFoot {
@@ -1868,14 +1876,15 @@ i.orange {
   gap: 8px;
   align-items: center;
   min-height: 56px;
-  padding: 11px 0;
+  padding: 11px 7px;
   border-bottom: 3px solid transparent;
   color: var(--muted);
   font-size: 0.96rem;
   font-weight: 700;
 }
 .opportunityTabs a:is([aria-current], :hover) {
-  color: var(--teal);
+  background: var(--ng-active-tab-bg);
+  color: var(--ng-active-tab-text);
   border-color: var(--teal);
 }
 .opportunityTabs a span,
@@ -2087,6 +2096,7 @@ i.orange {
   }
   .opportunityTabs a {
     font-size: 0.81rem;
+    padding-inline: 3px;
   }
   .personTile .primary,
   .personTile .btn {

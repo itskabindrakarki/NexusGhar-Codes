@@ -174,8 +174,8 @@
 .pf-rating svg,
 .pf-review svg,
 .pf-meta a svg {
-  color: #955500;
-  fill: #ffce63;
+  color: var(--ng-rating-outline);
+  fill: var(--ng-rating-star);
 }
 .pf-actions {
   gap: 9px;
@@ -533,7 +533,8 @@ dialog:has(.pf-edit) .notice {
   color: var(--muted);
 }
 .pf-edit .editNav button[aria-pressed='true'] {
-  color: var(--teal);
+  color: var(--ng-active-tab-text);
+  background: var(--ng-active-tab-bg);
   border-color: var(--teal);
 }
 .pf-edit .editBody {
@@ -614,7 +615,7 @@ dialog:has(.pf-edit) .notice {
   cursor: pointer;
 }
 .pf-photo-editor label:focus-within {
-  outline: 3px solid #27aba0;
+  outline: 3px solid var(--ng-focus-ring);
 }
 .pf-photo-editor input {
   position: absolute;

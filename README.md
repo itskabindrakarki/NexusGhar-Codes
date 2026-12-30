@@ -1,8 +1,14 @@
-# NexusGhar Nepal · 0.4.0
+# NexusGhar Nepal · 0.4.1
 
 A full-stack pilot for Nepal's startup community. A general member can found a venture, join another team and work with a mentor or investor. Connections, permissions, milestones and messages are persisted in PostgreSQL.
 
 Start with **[NexusGhar_Start_Here.md](NexusGhar_Start_Here.md)**. If you already have Node 24, npm and Docker Compose v2, open this folder in a terminal and run `npm run local`. The local app runs at [http://localhost:5173](http://localhost:5173). This project is separate from the original hosted prototype.
+
+## Colors and profile icons
+
+The [website palette](docs/design/NexusGhar-Color-Guide.pdf) and [profile comparison](docs/design/NexusGhar-Profile-Guide.pdf) show the light theme included in this version. The app loads both stylesheets automatically. The guides use fictional examples.
+
+The shared colors live in [NexusGhar-Colors.css](client/src/NexusGhar-Colors.css). The [profile stylesheet](client/src/NexusGhar-Profile-Colors.css) adds role icons, violet skill labels, gold trophies and blue certificate ribbons. Skills look the same in the member directory and on profiles.
 
 ## Accounts, navigation and dashboards
 

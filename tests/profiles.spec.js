@@ -19,7 +19,7 @@ async function tab(page, name) {
   await expect(link).toHaveAttribute('aria-current', 'page')
 }
 async function responsive(page, role) {
-  for (const width of [1440, 1024, 921, 768, 390, 360, 320]) {
+  for (const width of [1440, 1280, 1024, 960, 921, 850, 768, 740, 697, 640, 414, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 860 })
     await expect(nav(page)).toBeVisible()
     expect(
@@ -116,6 +116,23 @@ for (const role of ['general', 'mentor', 'investor']) {
       await expect(page.locator('.pf-work')).toContainText(
         role === 'general' ? 'Co-founder' : role === 'mentor' ? '45 minutes' : 'NPR 12,00,000'
       )
+      // Test the CSS that reached the browser, including the decorative heading icons.
+      const headings = page.locator('.pf-details .pf-heading h2')
+      const icons = await headings.evaluateAll((rows) =>
+        rows.map((h) => getComputedStyle(h, '::before').backgroundImage)
+      )
+      expect(icons).toHaveLength(3)
+      expect(icons.every((icon) => icon.includes('image/svg+xml'))).toBe(true)
+      expect(new Set(icons).size).toBe(3)
+      await expect(page.locator('.pf-tags span').first()).toHaveCSS('color', 'rgb(88, 50, 174)')
+      await expect(page.locator('.achievements .pf-medal')).toHaveCSS(
+        'background-color',
+        'rgb(255, 240, 201)'
+      )
+      await expect(page.locator('.certificates .pf-medal')).toHaveCSS(
+        'background-color',
+        'rgb(231, 240, 255)'
+      )
       await responsive(page, role)
       if (role === 'general') {
         await button(page, 'Add achievement').click()
@@ -134,6 +151,14 @@ for (const role of ['general', 'mentor', 'investor']) {
       await capture(page, role + '-edit')
       await button(edit, 'Skills & interests').click()
       await expect(edit.getByLabel('Skills, separated by commas')).toBeVisible()
+      const longSkill = 'A'.repeat(65)
+      await edit.getByLabel('Skills, separated by commas').fill(longSkill)
+      await button(edit, 'Save changes').click()
+      await expect(page.locator('.pf-tags span').first()).toHaveText(longSkill)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      ).toBeLessThanOrEqual(1)
+      await button(page, 'Add skill').click()
       await edit.getByLabel('Skills, separated by commas').fill('Leadership, Product discovery')
       await button(edit, 'Save changes').click()
       await expect(edit).toHaveCount(0)

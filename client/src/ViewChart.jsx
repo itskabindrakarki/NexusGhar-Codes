@@ -62,13 +62,13 @@ export function Graph({ days, values, line = false }) {
         <desc>{values.map((_, i) => desc(i)).join(', ')}</desc>
         <defs>
           <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor="#00a596" stopOpacity=".26" />
-            <stop offset="1" stopColor="#00a596" stopOpacity=".015" />
+            <stop stopColor="var(--ng-teal)" stopOpacity=".26" />
+            <stop offset="1" stopColor="var(--ng-teal)" stopOpacity=".015" />
           </linearGradient>
         </defs>
         {Array.from({ length: steps + 1 }, (_, i) => (i * max) / steps).map((v) => (
           <g key={v}>
-            <path d={`M${left} ${y(v)}h${span}`} stroke="#dce6ec" strokeDasharray="4 4" />
+            <path d={`M${left} ${y(v)}h${span}`} stroke="var(--ng-line)" strokeDasharray="4 4" />
             <text textAnchor="end" x={left - 10} y={y(v) + 4}>
               {v.toLocaleString('en', { notation: 'compact' })}
             </text>
@@ -79,7 +79,7 @@ export function Graph({ days, values, line = false }) {
             <polygon points={`${left},175 ${points} 515,175`} fill={`url(#${id})`} />
             <polyline
               points={points}
-              stroke="#00867c"
+              stroke="var(--ng-teal)"
               fill="none"
               strokeWidth="3.2"
               strokeLinecap="round"
@@ -94,9 +94,9 @@ export function Graph({ days, values, line = false }) {
                 cx={x(i)}
                 cy={y(v)}
                 r={i === index || i === n - 1 ? 5 : ticks.includes(i) ? 3.5 : 2.8}
-                stroke="#00867c"
+                stroke="var(--ng-teal)"
                 strokeWidth="2"
-                fill={ticks.includes(i) || i === index ? 'white' : '#00867c'}
+                fill={ticks.includes(i) || i === index ? 'white' : 'var(--ng-teal)'}
               />
             ) : (
               <rect
@@ -105,7 +105,7 @@ export function Graph({ days, values, line = false }) {
                 width={slot * 0.66}
                 height={175 - y(v)}
                 rx={4}
-                fill={index === i || i === n - 1 ? '#00766f' : '#54b9b1'}
+                fill={index === i || i === n - 1 ? 'var(--ng-teal-hover)' : 'var(--ng-chart-bar)'}
               />
             )}
             {ticks.includes(i) && (
@@ -150,9 +150,9 @@ export function AccountCharts({ registrations }) {
   const total = sum(registrations),
     values = days.map((d) => sum(registrations.filter((r) => r.day <= d)))
   const types = [
-    ['general', 'General users', '#00867c'],
-    ['mentor', 'Mentors', '#4969b6'],
-    ['investor', 'Investors', '#e59946'],
+    ['general', 'General users', 'var(--ng-role-general)'],
+    ['mentor', 'Mentors', 'var(--ng-role-mentor)'],
+    ['investor', 'Investors', 'var(--ng-role-investor)'],
   ]
   let at = 0
   const rows = types.map(([role, label, color]) => {

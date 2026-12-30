@@ -1,18 +1,20 @@
 # NexusGhar Nepal · Start with your own accounts
 
-A new installation of version 0.4.0 starts with **zero accounts or posts**. Each person signs up with an email address or a mobile number and a password. There is no preset administrator password.
+A new installation of version 0.4.1 starts with **zero accounts or posts**. Each person signs up with an email address or a mobile number and a password. There is no preset administrator password.
 
 ## Updating an existing installation on Windows
 
 Keep your existing project, private .env file, .local folder, storage folder and PostgreSQL volume together. The original file key unlocks the existing uploads. Take a database backup before migrating any important data. See docs/OPERATIONS.md.
 
 1. Stop the app with **Ctrl+C**. In VS Code, open PowerShell in the existing Git checkout that contains `package.json`. Check `git status` and save your own changes first.
-2. Fetch the update and select the branch that contains this version. Check `package.json` for version `0.4.0`. If you use an extracted copy, keep your original copy safe and transfer only the updated source into a working copy that still has your local settings and storage.
+2. Fetch the update and select the branch that contains this version. Check `package.json` for version `0.4.1`. If you use an extracted copy, keep your original copy safe and transfer only the updated source into a working copy that still has your local settings and storage.
 3. Start Docker Desktop and run the launcher.
 
 ```powershell
 npm.cmd run local
 ```
+
+Version 0.4.1 includes the shared colors, profile icons and directory styles. Both stylesheets already load when the app starts. If you have version 0.4.0, this update requires no new database migration. Open **My profile → Overview** and look for violet skill labels and a role icon beside your preferences.
 
 The launcher applies migrations through 007 automatically. Your existing ventures keep their summary, solution and visibility. You can add a logo and customer problem later in **My startups**.
 

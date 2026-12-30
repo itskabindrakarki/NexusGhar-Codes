@@ -19,6 +19,16 @@ test('Visitor, feed, full profile, filters, private project and calendar', async
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /Find your people/ })).toBeVisible()
   await expect(page.getByText('KrishiLink').first()).toBeVisible()
+  if (process.env.NX_SCREEN_DIR)
+    await page.screenshot({ path: process.env.NX_SCREEN_DIR + '/homepage.png' })
+  const start = page.getByRole('link', { name: 'Get started free' })
+  await expect(start).toHaveCSS('background-color', 'rgb(0, 118, 111)')
+  await start.hover()
+  await expect(start).toHaveCSS('background-color', 'rgb(0, 93, 88)')
+  await start.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(start).toBeFocused()
+  await expect(start).toHaveCSS('outline-color', 'rgb(46, 87, 161)')
   await login(page)
   await page
     .locator('article')
@@ -223,6 +233,24 @@ for (const role of ['general', 'mentor', 'investor']) {
       ).toBeVisible()
       await check()
     }
+    // Cover the points where icons hide and the five tabs move into their own row.
+    for (const width of [1231, 1151, 1024, 921, 920, 551, 550, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      const clipped = await explore
+        .locator('a')
+        .evaluateAll((links) =>
+          links
+            .filter(
+              (a) =>
+                a.scrollWidth > a.clientWidth + 1 ||
+                a.getBoundingClientRect().left < 0 ||
+                a.getBoundingClientRect().right > innerWidth + 1
+            )
+            .map((a) => a.textContent)
+        )
+      expect(clipped, role + ' navigation at ' + width).toEqual([])
+    }
+    await page.setViewportSize({ width: 1366, height: 768 })
     await expect(page.getByText('Frontend developer').first()).toBeVisible()
     if (!general) {
       await expect(page.getByRole('button', { name: 'Apply', exact: true })).toHaveCount(0)

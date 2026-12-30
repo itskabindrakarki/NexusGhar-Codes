@@ -1,0 +1,233 @@
+/* Profile and member directory accents. Load after refinements.css. */
+:where(.pf-page, .pf-edit, .personTile) {
+  --pf-ink: var(--ng-ink);
+  --pf-text: #364e67;
+  --pf-muted: var(--ng-muted);
+  --pf-teal: #00665d;
+  --pf-mint: #dff6f0;
+  --pf-blue: #2455b9;
+  --pf-sky: #e7f0ff;
+  --pf-violet: #5832ae;
+  --pf-lilac: #f0ebff;
+  --pf-ochre: #914b08;
+  --pf-gold: var(--ng-rating-star);
+  --pf-honey: #fff0c9;
+}
+
+/* Decorative icons. The headings remain the accessible names. */
+.pf-details .pf-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  color: var(--pf-ink);
+}
+.pf-details .pf-heading h2::before {
+  content: '';
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--pf-tile) var(--pf-symbol) center / 21px 21px no-repeat;
+}
+.pf-about {
+  --pf-tile: var(--pf-sky);
+  --pf-symbol: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20stroke='%232455B9'%20fill='%2398C1FF'%20stroke-width='2'%20stroke-linejoin='round'%20stroke-linecap='round'%3E%3Ccircle%20cx='12'%20cy='7.5'%20r='4'/%3E%3Cpath%20d='M4%2020v-1c0-4%203-6%208-6s8%202%208%206v1z'/%3E%3C/svg%3E");
+}
+.pf-work {
+  --pf-tile: var(--pf-mint);
+  --pf-symbol: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20stroke='%2300665D'%20fill='%237DDECB'%20stroke-width='2'%20stroke-linejoin='round'%20stroke-linecap='round'%3E%3Cpath%20d='M8%207V5q0-2%202-2h4q2%200%202%202v2'%20fill='none'/%3E%3Crect%20x='2'%20y='7'%20width='20'%20height='13'%20rx='3'/%3E%3Cpath%20d='M2%2011q10%206%2020%200M12%2013v3'%20fill='none'/%3E%3C/svg%3E");
+}
+.pf-page:has(.pf-role.mentor) .pf-work {
+  --pf-symbol: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20stroke='%2300665D'%20fill='%237DDECB'%20stroke-width='2'%20stroke-linejoin='round'%20stroke-linecap='round'%3E%3Cpath%20d='M19%2016h-8l-6%204%201-4c-2%200-3-1-3-3V7q0-3%203-3h12q3%200%203%203v6q0%203-2%203Z'/%3E%3Cpath%20d='M8%208h8m-8%204h5'%20fill='none'/%3E%3C/svg%3E");
+}
+.pf-page:has(.pf-role.investor) .pf-work {
+  --pf-symbol: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20stroke='%2300665D'%20fill='%237DDECB'%20stroke-width='2'%20stroke-linejoin='round'%20stroke-linecap='round'%3E%3Cpath%20d='m3%2016%206-6%204%204%208-9m-6%200h6v6M3%2020h18'%20fill='none'/%3E%3C/svg%3E");
+}
+.pf-skills {
+  --pf-tile: var(--pf-lilac);
+  --pf-symbol: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20stroke='%235832AE'%20fill='%23BCABFF'%20stroke-width='2'%20stroke-linejoin='round'%20stroke-linecap='round'%3E%3Cpath%20d='m2%207%2010-5%2010%205-10%205Z'/%3E%3Cpath%20d='m2%2012%2010%205%2010-5M2%2017l10%205%2010-5'%20fill='none'/%3E%3C/svg%3E");
+}
+.pf-page .pf-heading button:not(.accent) {
+  color: var(--pf-blue);
+  border-radius: 9px;
+}
+.pf-page .pf-heading button:not(.accent):hover {
+  background-color: var(--pf-sky);
+}
+.pf-page :is(.pf-heading, .pf-facts, .pf-work, .pf-tags) svg {
+  stroke-width: 2;
+}
+@container (min-width: 641px) {
+  .pf-page .pf-nav {
+    gap: clamp(3px, 7cqw - 42px, 18px);
+  }
+  .pf-page .pf-nav a {
+    padding-inline: clamp(6px, 4cqw - 19px, 15px);
+  }
+}
+.pf-page .pf-nav a {
+  color: var(--pf-text);
+}
+.pf-page .pf-nav a svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2;
+  color: var(--pf-blue);
+}
+.pf-page .pf-nav .lucide-lightbulb {
+  color: var(--pf-ochre);
+  fill: #ffda80;
+}
+.pf-page .pf-nav .lucide-rocket {
+  color: var(--pf-teal);
+}
+.pf-page .pf-nav .lucide-image {
+  color: var(--pf-violet);
+}
+.pf-page .pf-nav a:is(:hover, [aria-current]) {
+  color: var(--pf-teal);
+  background: #ecfaf6;
+  border-radius: 8px 8px 0 0;
+}
+.pf-page .pf-nav a[aria-current] {
+  border-bottom-color: var(--pf-teal);
+}
+.pf-page .pf-nav a[aria-current] svg {
+  color: inherit;
+  fill: none;
+  stroke-width: 2.35;
+}
+.pf-page .pf-meta .lucide-map-pin,
+.pf-page .pf-facts svg {
+  color: var(--pf-blue);
+}
+.pf-page .pf-facts .lucide-languages {
+  color: var(--pf-teal);
+}
+.pf-page .pf-facts .lucide-graduation-cap {
+  color: var(--pf-violet);
+}
+.pf-page .pf-facts,
+.pf-page .pf-interests {
+  color: var(--pf-text);
+}
+.pf-page .pf-interests b,
+.pf-page .pf-work > span svg,
+.pf-page .pf-links a {
+  color: var(--pf-teal);
+}
+.pf-page .pf-links a:has(.lucide-link-horizontal, .lucide-link-2) {
+  color: var(--pf-blue);
+}
+
+/* Use the same non-interactive skill labels wherever members are listed. */
+.pf-page .pf-tags span,
+.personTile .row > .chip {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--pf-lilac);
+  border: 1px solid #d9cdff;
+  border-radius: 9px;
+  color: var(--pf-violet);
+  font-weight: 700;
+}
+.personTile .row > .chip {
+  padding: 5px 10px;
+}
+.pf-page .pf-tags button {
+  color: var(--pf-violet);
+  background: white;
+  border: 1px dashed #8066c6;
+  border-radius: 9px;
+}
+.pf-page .pf-tags button:hover {
+  background: var(--pf-lilac);
+  border-color: var(--pf-violet);
+}
+.pf-edit .pf-choices label:has(:checked) {
+  color: var(--pf-teal);
+  background: var(--pf-mint);
+  border-color: #188373;
+}
+.pf-edit .pf-choices label:has(:focus-visible) {
+  outline: 3px solid var(--ng-focus-ring);
+  outline-offset: 2px;
+}
+
+/* A cup for achievements, a ribbon for credentials. Keep the original labels. */
+.pf-highlights.achievements {
+  --pf-detail: var(--pf-ochre);
+  --pf-tile: var(--pf-honey);
+  --pf-hover: #fffaee;
+}
+.pf-highlights.certificates {
+  --pf-detail: var(--pf-blue);
+  --pf-tile: var(--pf-sky);
+  --pf-hover: #f5f8ff;
+}
+.pf-highlights .pf-entry {
+  color: var(--pf-ink);
+  background-color: var(--pf-hover);
+  border-color: var(--pf-tile);
+}
+.pf-highlights .pf-entry.blank {
+  border-color: #9cabbc;
+}
+.pf-highlights .pf-entry small {
+  color: var(--pf-muted);
+}
+.pf-highlights .pf-entry:hover {
+  color: var(--pf-ink);
+  border-color: var(--pf-detail);
+}
+.pf-highlights .pf-entry > svg,
+.pf-highlights .pf-medal {
+  color: var(--pf-detail);
+}
+.pf-highlights .pf-medal {
+  background: var(--pf-tile);
+}
+.pf-highlights .pf-medal svg {
+  width: 27px;
+  height: 27px;
+  stroke-width: 1.9;
+}
+.pf-medal .lucide-trophy {
+  fill: var(--pf-gold);
+}
+.pf-medal .lucide-award {
+  fill: #8ab9ff;
+}
+.pf-medal .lucide-award circle {
+  fill: white;
+}
+.pf-page :is(.pf-rating, .pf-review, .mentorScore) svg,
+.personTile .mentorScore:not(.unrated) svg {
+  fill: var(--pf-gold);
+  color: var(--pf-ochre);
+}
+.pf-page .mentorScore.unrated svg {
+  fill: none;
+  color: var(--pf-muted);
+}
+
+/* Preserve the labels, active underline and focus state without color. */
+:is(.pf-page, .personTile, .pf-edit) :is(button, a):focus-visible {
+  outline: 3px solid var(--ng-focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ng-focus-gap);
+}
+@media (forced-colors: active) {
+  .pf-details .pf-heading h2::before {
+    display: none;
+  }
+  .pf-page .pf-nav a[aria-current] {
+    border-color: Highlight;
+  }
+  :is(.pf-page, .personTile, .pf-edit) :is(button, a):focus-visible {
+    outline-color: Highlight;
+  }
+}

@@ -58,11 +58,13 @@ import { Requests, Messages, Schedule } from './connect'
 import { Admin, Saved, Notifications } from './management'
 import { Dashboard, Views } from './dashboards'
 import { Emblem } from './parts'
+import './NexusGhar-Colors.css'
 import './style.css'
 import { Profile } from './profile'
 import './design.css'
 import './members.css'
 import './refinements.css'
+import './NexusGhar-Profile-Colors.css'
 function Account({ close }) {
   const { me, recoverable, logout } = useApp()
   return (

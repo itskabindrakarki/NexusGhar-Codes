@@ -1,6 +1,10 @@
-# Release checks · 0.4.0
+# Release checks · 0.4.1
 
 Checks were run on Linux using Node 24, npm, native PostgreSQL 17.12, Playwright and headless Chromium. Only fictional records were used. The PostgreSQL process ran outside Docker. Emulated browser widths are different from physical device testing.
+
+## Profile colors and icons
+
+The browser suite checks primary button colors, hover and focus, profile heading icons, distinct trophy and certificate backgrounds, skill labels on profiles and in the directory, both Follow states and mentor stars. The three roles and visitor view are checked at 14 widths from 320 to 1440 pixels. A 65-character skill tests wrapping on a narrow screen.
 
 ## Startup and moderation release
 

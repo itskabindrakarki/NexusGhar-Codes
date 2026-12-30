@@ -111,7 +111,13 @@ Migration 005 extends the allowed work types to include resources and indexes ta
 | Work and progress | `workspace.jsx`, `tasks.jsx` | `workspace.js`, `database/migrations/005_workspace_resources.sql` |
 | Requests, chat, meetings, calendar and reporting | `requests.jsx`, `connect.jsx` | `inbox.js`, `teams.js`, `network.js` |
 | Approval and moderation | `management.jsx`, `records.jsx`, `profile-editor.jsx` | `admin.js`, `moderation.js`, `verification.js` |
-| Styles and brand | `design.css`, `style.css`, `members.css`, `refinements.css`, `client/public/img` | Static client build |
+| Styles and brand | `NexusGhar-Colors.css`, `style.css`, `design.css`, `members.css`, `refinements.css`, `NexusGhar-Profile-Colors.css`, `client/public/img` | Static client build |
+
+### Theme and icon conventions
+
+`main.jsx` imports the shared palette before the component styles and the profile accents after `refinements.css`. The original layout variables resolve to the shared palette. Charts reference the same role variables on member and staff screens.
+
+Use teal for primary actions and blue for following people. The amber star always accompanies a numeric rating when reviews exist. Keep the text for statuses and the underline for selected profile tabs. The small SVGs next to headings are decorative. The headings still identify each section if a browser hides the icons. Keep self-reported certificates visually distinct from the account verification badge.
 
 ## API usage
 

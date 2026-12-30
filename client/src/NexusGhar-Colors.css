@@ -1,0 +1,53 @@
+/* Shared light theme. Import before the component styles. */
+:root {
+  /* Brand and text. Use navy on white and on amber. */
+  --ng-ink: #102b46; /* rgb(16, 43, 70) */
+  --ng-teal: #00766f; /* rgb(0, 118, 111) */
+  --ng-blue: #2e57a1; /* rgb(46, 87, 161) */
+  --ng-amber: #f5a623; /* rgb(245, 166, 35) */
+
+  /* Page, cards, supporting text and borders. Use control for required input outlines. */
+  --ng-bg: #f4f7f9; /* rgb(244, 247, 249) */
+  --ng-surface: #ffffff; /* rgb(255, 255, 255) */
+  --ng-muted: #52687b; /* rgb(82, 104, 123) */
+  --ng-line: #dce5eb; /* rgb(220, 229, 235) */
+  --ng-control: #728498; /* rgb(114, 132, 152) */
+
+  /* Selected tabs and interactive states. Use teal-hover text over light. */
+  --ng-light: #e3f5f1; /* rgb(227, 245, 241) */
+  --ng-teal-hover: #005d58; /* rgb(0, 93, 88) */
+  --ng-blue-hover: #213e77; /* rgb(33, 62, 119) */
+  --ng-following: #294b82; /* rgb(41, 75, 130) */
+  --ng-following-bg: #eef3fc; /* rgb(238, 243, 252) */
+
+  /* Use each status color on its matching background with a visible label. */
+  --ng-success: #18734b; /* rgb(24, 115, 75) */
+  --ng-success-bg: #e8f7ef; /* rgb(232, 247, 239) */
+  --ng-warning: #8b4a05; /* rgb(139, 74, 5) */
+  --ng-warning-bg: #fff4da; /* rgb(255, 244, 218) */
+  --ng-error: #b42336; /* rgb(180, 35, 54) */
+  --ng-error-bg: #fdecee; /* rgb(253, 236, 238) */
+
+  /* Keep role colors consistent between account and audience charts. */
+  --ng-role-general: var(--ng-blue);
+  --ng-role-mentor: var(--ng-teal);
+  --ng-role-investor: #a25b0b;
+  --ng-role-founder: #5832ae;
+  --ng-chart-bar: #328b83;
+
+  /* Component aliases */
+  --ng-button-bg: var(--ng-teal);
+  --ng-button-text: var(--ng-surface);
+  --ng-button-hover: var(--ng-teal-hover);
+  --ng-follow-bg: var(--ng-blue);
+  --ng-follow-text: var(--ng-surface);
+  --ng-follow-hover: var(--ng-blue-hover);
+  --ng-following-text: var(--ng-following);
+  --ng-active-tab-bg: var(--ng-light);
+  --ng-active-tab-text: var(--ng-teal-hover);
+  --ng-rating-star: var(--ng-amber);
+  --ng-rating-text: var(--ng-ink);
+  --ng-rating-outline: var(--ng-warning);
+  --ng-focus-ring: var(--ng-blue);
+  --ng-focus-gap: var(--ng-surface);
+}

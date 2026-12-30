@@ -167,7 +167,7 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: #e3f5f1;
+  background: var(--ng-light);
   color: #006961;
   flex: none;
 }
@@ -309,20 +309,20 @@
   text-decoration: underline;
 }
 .pf-head .pf-actions .followButton {
-  color: #fff;
-  background: #2e57a1;
-  border-color: #2e57a1;
+  color: var(--ng-follow-text);
+  background: var(--ng-follow-bg);
+  border-color: var(--ng-follow-bg);
   min-width: 114px;
 }
 .pf-head .pf-actions .followButton[aria-pressed='true'] {
-  color: #294b82;
-  background: #eef3fc;
+  color: var(--ng-following-text);
+  background: var(--ng-following-bg);
   border-color: #d5e0f5;
 }
 .pf-head .pf-actions .followButton:hover {
-  background: #213e77;
-  color: white;
-  border-color: #213e77;
+  background: var(--ng-follow-hover);
+  color: var(--ng-follow-text);
+  border-color: var(--ng-follow-hover);
 }
 .pf-head.visiting .pf-actions {
   flex-wrap: nowrap;
@@ -355,12 +355,9 @@
   font-size: 0.9rem;
 }
 .contactChat {
-  color: #173755;
-  border-color: #c8d7e5;
-}
-.contactButtons a:only-child {
-  background: var(--ink);
-  color: white;
+  color: var(--ink);
+  background: var(--ng-surface);
+  border-color: var(--ng-control);
 }
 .contactRating {
   gap: 18px;
@@ -371,19 +368,19 @@
   font-size: 0.88rem;
   gap: 5px;
   line-height: 1.3;
-  color: #52687b;
+  color: var(--ng-muted);
   border-radius: 9px;
   min-height: 32px;
 }
 .mentorScore strong {
-  color: #183557;
+  color: var(--ng-rating-text);
   font-size: 0.98rem;
 }
 .mentorScore svg {
   width: 18px;
   height: 18px;
-  fill: #f7b32e;
-  color: #b87103;
+  fill: var(--ng-rating-star);
+  color: var(--ng-rating-outline);
 }
 .mentorScore small {
   border-left: 1px solid #c8d4dc;
@@ -396,7 +393,7 @@
 }
 .mentorScore.unrated svg {
   fill: none;
-  color: #8094ad;
+  color: var(--ng-muted);
 }
 .mentorScore.unrated strong {
   font-size: 0.88rem;
@@ -409,7 +406,7 @@
   min-height: 38px;
 }
 .pf-head .ratePerson:hover {
-  background: #eef3fc;
+  background: var(--ng-following-bg);
   border-color: #85a2d2;
 }
 .personTile > .mentorScore {
@@ -557,8 +554,9 @@
   color: #506379;
 }
 .requestTabs button[aria-pressed='true'] {
-  background: var(--ink);
-  color: white;
+  background: var(--ng-active-tab-bg);
+  color: var(--ng-active-tab-text);
+  box-shadow: inset 0 -3px var(--teal);
 }
 .requestTabs button span {
   background: #eff3f8;
@@ -569,7 +567,7 @@
   font-size: 0.765rem;
 }
 .requestTabs button[aria-pressed='true'] span {
-  background: #ffffff24;
+  background: var(--ng-surface);
 }
 .requestTabs svg {
   height: 18px;
@@ -677,10 +675,10 @@
   background: #8194aa;
 }
 .requestStatus:is(.is-pending, .is-shortlisted):before {
-  background: #eb9c2a;
+  background: var(--ng-amber);
 }
 .requestStatus.is-accepted:before {
-  background: #00766f;
+  background: var(--ng-success);
 }
 .requestTop time {
   color: var(--muted);
@@ -739,11 +737,11 @@
   flex-wrap: wrap;
 }
 .requestButtons .subtleDecline {
-  color: #9f383e;
+  color: var(--ng-error);
   border-color: transparent;
 }
 .requestButtons .subtleDecline:hover {
-  background: #fff2f3;
+  background: var(--ng-error-bg);
   border-color: #f8d5d8;
 }
 .fundNote {
@@ -877,8 +875,8 @@
 }
 .state-approved,
 .state-active {
-  color: #00645d;
-  background: #e4f6ef;
+  color: var(--ng-success);
+  background: var(--ng-success-bg);
 }
 .state-homepage {
   background: #edf3ff;
@@ -887,13 +885,13 @@
 .state-suspended,
 .state-removed,
 .state-rejected {
-  color: #983a40;
-  background: #fff0f0;
+  color: var(--ng-error);
+  background: var(--ng-error-bg);
 }
 .state-pending,
 .state-expired {
-  color: #8c5112;
-  background: #fff3da;
+  color: var(--ng-warning);
+  background: var(--ng-warning-bg);
 }
 .staffSelected {
   background: #f5f8fc;
@@ -945,8 +943,8 @@
 .staffTool.negative,
 .staffTool.negative:hover,
 .warnStaff {
-  color: #9b343f;
-  background: #fff4f4;
+  color: var(--ng-error);
+  background: var(--ng-error-bg);
   border-color: #f3cfcf;
 }
 .warnStaff {
@@ -957,8 +955,8 @@
 }
 .staffDanger {
   color: white;
-  background: #ac313d;
-  border-color: #ac313d;
+  background: var(--ng-error);
+  border-color: var(--ng-error);
 }
 .staffDanger:hover {
   background: #8c2330;
