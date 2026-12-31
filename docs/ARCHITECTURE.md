@@ -91,24 +91,33 @@ Migration 007 preserves existing listings and drafts. It adds an optional custom
 
 `GET /admin/startups` and `GET /admin/accounts` support pagination, search and status views. Corresponding PATCH operations require an administrator and a reason. A moderation hold sets `removed_at` and archives the startup. Owner access cannot override this hold. Releasing it leaves the venture archived. Only accounts suspended through the staff workflow are eligible for reinstatement. Activity rows record the acting staff member, subject and reason.
 
+## Company hiring
+
+Migration 008 adds the `is_company` flag to `startups`, with `false` as the default for existing and new ventures. A database constraint keeps company pitch, stage, funding and showcase fields inactive. Shared IDs preserve the existing foreign keys for jobs, logos, conversations and visits. Use `listing()` for shared resources and `project()` for startup-only actions. Both apply visibility rules. `project()` also rejects company IDs.
+
+General accounts use `GET /companies`, `POST /companies`, `PATCH /companies/:id` and `POST /companies/:id/archive` for company management. Create and edit use the same optional multipart logo format as startups. Company details and jobs are visible to eligible signed-in members. `POST /companies/:id/jobs` requires the owner and sets employment and paid compensation on the server. `GET /openings` accepts `show=all`, `show=paid` or `show=startup`. Company applications reuse the existing request states. Accepting one opens a conversation and leaves the opening and memberships unchanged.
+
+`GET /admin/startups` supports `view=company` and `view=startup` in addition to status views. Moderating a listing records the staff member and reason. Removing a company closes jobs, ends conversations and cancels meetings. A staff restore leaves the listing archived.
+
 ## Workspaces, drafts and charts
 
 Migration 005 extends the allowed work types to include resources and indexes tasks by assignee and due date. `GET /my-work` checks the current profile's ownership and active team memberships. Workspace and schedule use the same task records. Removing a teammate ends their access.
 
 `GET /my-draft`, `POST /my-draft` and `DELETE /my-draft` operate on a general profile's single unpublished draft. The database supplies a fresh version on each save. Stale writes, deletes or publication attempts return HTTP 409. Publishing and clearing a versioned draft run in the same transaction. Drafts never appear in the directory.
 
-`GET /views/summary` returns day and role totals and distinct visitor counts for each available target. The UI filters the last 7 or 30 Nepal days. It receives no visitor names or IDs. The staff chart counts verified member accounts by their assigned role. Reserved legacy profiles stay outside the totals until recovered.
+`GET /views/summary` returns day and role totals and distinct visitor counts for each available target. The UI filters the last 7 or 30 Nepal days. It receives no visitor names or IDs. Company visits use their own target kind. Audience totals use current active startup ownership, excluding companies and archived records. A change in ownership status can regroup earlier visits. The staff chart counts verified member accounts by their assigned role. Reserved legacy profiles stay outside the totals until recovered.
 
 ## Where to change things
 
 | Feature | React | Server |
 | --- | --- | --- |
-| Navigation, session and profile recovery | `main.jsx`, `ui.jsx`, `parts.jsx` | `auth.js`, `core.js` |
+| Navigation, session and profile recovery | `main.jsx`, `ui.jsx`, `parts.jsx`, `useDisclosure.js` | `auth.js`, `core.js` |
 | Homepage and login | `entry.jsx` | `auth.js`, `contact.js`, `startups.js` |
 | Role profiles | `profile.jsx`, `profile-editor.jsx`, `profile.css` | `network.js`, `profile-details.js`, `startups.js` |
 | Notification preview and history | `notifications.jsx`, `notifications.css` | `network.js` |
-| Social posts, views and saves | `social.jsx`, `management.jsx`, `dashboards.jsx`, `ViewChart.jsx` | `network.js`, `storage.js` |
+| Social posts, views and saves | `social.jsx`, `community.css`, `management.jsx`, `dashboards.jsx`, `ViewChart.jsx` | `network.js`, `storage.js` |
 | Startup, member discovery and recruitment | `startups.jsx`, `editor.jsx` | `startups.js`, `branding.js`, `teams.js`, `access.js` |
+| Company hiring and paid jobs | `companies.jsx`, `companies.css`, `startups.jsx` | `companies.js`, `startups.js`, `teams.js` |
 | Work and progress | `workspace.jsx`, `tasks.jsx` | `workspace.js`, `database/migrations/005_workspace_resources.sql` |
 | Requests, chat, meetings, calendar and reporting | `requests.jsx`, `connect.jsx` | `inbox.js`, `teams.js`, `network.js` |
 | Approval and moderation | `management.jsx`, `records.jsx`, `profile-editor.jsx` | `admin.js`, `moderation.js`, `verification.js` |

@@ -9,10 +9,10 @@ A founder in Nepal can turn an idea or an operating business into a clear reques
 | Account | First page | What the account can do |
 | --- | --- | --- |
 | Visitor | Homepage | Explore up to six public summaries chosen by the owners, see how the service works, register or sign in. |
-| General user | Community after contact verification | Show skills, discover startup roles, join teams, found startups, run a workspace, request mentoring and apply for founder review. |
+| General user | Community after contact verification | Show skills, discover roles, list a company, post paid jobs, join teams, found startups, run a workspace, request mentoring and apply for founder review. |
 | Mentor | Review status until approved, then Community | Publish, discuss, receive requests, suggest tasks or milestones and propose meetings. See ratings on the dashboard. |
 | Investor | Review status until approved, then Community | Discover eligible fundraising startups, introduce yourself, communicate after acceptance and open specifically shared files. |
-| Administrator | Admin console | Review credentials and reports, manage startups, suspend or reinstate members, resolve matching funding reports and inspect activity. Staff accounts are created by an operator. |
+| Administrator | Admin console | Review credentials and reports, manage startups and companies, suspend or reinstate members, resolve matching funding reports and inspect activity. Staff accounts are created by an operator. |
 
 One verified email or mobile number maps to one account with one role. Founders, co-founders and contributors all register as general users. A person can lead a venture and join other teams. An additional role needs a separate, unused contact. Sign out to use another account.
 
@@ -25,10 +25,16 @@ Staff review a separate passport-size portrait and one or more photos of a citiz
 | Overview | Dashboard, Views | Dashboard, Views | Dashboard, Views |
 | Top bar | Community, Startups, Opportunities, Mentors, Investors | Same five destinations | Same five destinations |
 | Personal | Messages, Requests, My schedule, Saved items | Messages, Mentoring requests, My schedule, Saved items | Messages, Deal pipeline, My schedule, Saved items |
-| Startup tools | Workspace, My startups, Find members | Hidden | Hidden |
-| Create startup | Available in header | Hidden and blocked by the server | Hidden and blocked by the server |
+| Work & hiring | Workspace, My startups, My companies, Find members | Hidden | Hidden |
+| Create | Create startup or Add company | Hidden and blocked by the server | Hidden and blocked by the server |
 
-Community and the four discovery links stay across the top. Overview, Personal, Startup tools and team shortcuts appear on the left. On smaller screens, the menu button opens the left panel. Mentors and investors can view and bookmark eligible openings. Only general users can apply, invite, post a role or create a venture. Startup visibility, specialist approval and fundraising requirements continue to apply.
+Community and the four discovery links stay across the top. Overview, Personal, Work & hiring and team shortcuts appear on the left. On smaller screens, the menu button opens the left panel. Mentors and investors can view and bookmark eligible openings. Only general users can apply, invite, post a role or create a venture. Startup visibility, specialist approval and fundraising requirements continue to apply.
+
+### Choosing a listing
+
+**Create → Create startup** starts a venture with a pitch, team roles, a workspace and founder tools. **Create → Add company** asks for a name, industry, city or district and short description. Logos are optional. Companies use the existing general account and appear through jobs. They have no venture pitch, team workspace, fundraising controls or verification badge.
+
+**Opportunities → Post a job or role** lists the member’s active companies and startups eligible to recruit. **Paid jobs** includes company employment and startup roles offering pay, including pay plus equity. **Startup roles** includes all eligible startup openings. Companies can offer paid jobs only. Select **My companies** to edit a profile, publish a job, review applications or archive the listing. Archiving closes jobs and application conversations and cancels pending or confirmed meetings. Restoring a company leaves past jobs closed.
 
 ### Notifications
 
@@ -38,15 +44,15 @@ The bell shows the unread count for the signed-in account. Open it to see the fi
 
 ## What works in this release
 
-- **Community** supports posts, photos, questions, stories, milestones, ideas, comments, likes, following, copyable links, saved items, deletion and reports. A post link still requires an eligible login. A founder can choose an active public startup in **Post about**. The same posts appear in **Startup updates** on the venture page, where the owner can also compose a new update. Every view rechecks the selected audience.
+- **Community** opens with the post box. Photo, Idea and Question open the corresponding fields. Latest and Following control the feed. Community supports posts, photos, questions, stories, milestones, ideas, comments, likes, following, copyable links, saved items, deletion and reports. A post link still requires an eligible login. A founder can choose an active public startup in **Post about**. The same posts appear in **Startup updates** on the venture page, where the owner can also compose a new update. Every view rechecks the selected audience.
 - **Social profiles** let members open both follower lists. Each other eligible member can leave one editable one-to-five-star mentor rating. A review from completed mentoring takes priority over a community rating from the same person. The mentor directory shows a score out of five with the number of ratings, or **No ratings yet**. The mentor dashboard shows the count, average and recent notes.
 - **Profiles** put a portrait, professional title, location and follow counts above Overview, Ideas, Posts, Startups and Photos. Owners can manage a role-specific photo, professional information, skills, languages, links, achievements and certificates. General users can list their education and work preferences. Mentors can describe support, session formats and stages. Investors can describe their focus, investor type and optional NPR range. A separate shield opens private verification.
 - **Featured startups** are voluntary selections on approved mentor and investor profiles. Each profile can highlight up to three public ventures within its audience. The viewer must also have access. These selections do not imply a deal, funding or a mentorship. The general profile retains the owner's startup list and management links.
 - **Discovery** includes startups, member profiles, mentors, investors and opportunities. Set **Filters → Interests → My interests** for roles matching a profile. In Find members, choose My interests, a specific industry or all interests. Eligibility and explicit filters determine results.
-- **Dashboards** show role-specific actions. Views groups profile and startup traffic by viewer role over the last 7 or 30 Nepal calendar days. Visitor names stay private. Repeat visits by the same profile to the same page on the same local day count once. Own-account visits are excluded.
+- **Dashboards** show role-specific actions. Views groups profile, startup and company traffic by audience over the last 7 or 30 Nepal calendar days. Visitor names stay private. Repeat visits by the same profile to the same page on the same local day count once. Own-account visits are excluded. Select a group to learn what it means. Startup owners currently own at least one active startup. All other general accounts, including people who only manage a company, count as General members. Mentors and Investors have separate groups.
 - **Create startup** guides general users through Basics, Goals and Visibility. A new startup can be saved as a single private draft. Publishing it removes the saved draft in the same transaction.
 - **Workspace** lists assignments across current teams. Open a startup to see its task board, milestones, resources, updates and team. Task changes also appear in My schedule. Record customer findings, assign tasks, add updates, manage team membership, track milestones and stage changes, handle mentor proposals and share a printable Progress Passport. Work is isolated by startup.
-- **Messages** includes private introductions and accepted startup conversations. A sender can send one introduction and start up to 20 new conversations per 24 hours. The recipient can accept or decline. Search by person or startup, filter by role and open Unread, Requests or Startups. The inbox loads 25 conversations at a time. Each thread opens with the latest 100 messages and can load older ones.
+- **Messages** includes private introductions and accepted startup and hiring conversations. A sender can send one introduction and start up to 20 new conversations per 24 hours. The recipient can accept or decline. Search by person or startup, filter by role and open Unread, Requests or Work. The inbox loads 25 conversations at a time. Each thread opens with the latest 100 messages and can load older ones.
 - **Schedule** supports personal to-dos and proposed 30-minute meetings in eligible startup conversations. Enter Nepal time. Confirmed meetings are checked for overlap between participants. Paste a meeting link to use an external call service.
 - **Admin** shows account growth over 7 or 30 days and the distribution of verified member accounts by their first role. The staff team can approve, reject or revoke reviews, dismiss reports, hide reported posts and act on funding reports. Approval issued by staff lasts 365 days. Create individual staff logins for accountability.
 
@@ -68,11 +74,12 @@ Changing visibility or narrowing audiences closes active requests and connection
 
 ## Requests and Messages
 
-The inbox opens on **Needs a reply** when a decision is waiting. Otherwise the first populated tab opens. **Sent** shows pending outgoing requests, **Active** contains accepted ones and **History** keeps past decisions. Each tab displays a total. Cards describe the effect of accepting a request. The sidebar count shows incoming startup requests awaiting a decision.
+The inbox opens on **Needs a reply** when a decision is waiting. Otherwise the first populated tab opens. **Sent** shows pending outgoing requests, **Active** contains accepted ones and **History** keeps past decisions. Each tab displays a total. Cards describe the effect of accepting a request. The sidebar count shows incoming requests awaiting a decision.
 
 | Request | Who starts it | What acceptance does |
 | --- | --- | --- |
-| Role application | A general member applies to one open role | Adds that user to the venture, fills the opening and allows messaging. |
+| Company job application | A general member applies to an open job | Starts a hiring conversation. Hiring is agreed separately. The job stays open and the applicant receives no team access. |
+| Startup role application | A general member applies to one open role | Adds that user to the venture, fills the opening and allows messaging. |
 | Team invitation | A founder selects an existing opening and a member | The recipient joins the team and can use the workspace. |
 | Mentoring | A founder asks a mentor for help with a specific startup | Opens a conversation. Mentor suggestions go to the founder for approval. |
 | Investor introduction | Approved founder or approved investor | Opens a conversation about an active fundraising startup. Files require separate grants. |
@@ -95,6 +102,7 @@ The startup owner must choose a listed venture open to general users before post
 | General user action | Contact verified | Staff approved |
 | --- | ---: | ---: |
 | Active startups owned | 2 | 10 |
+| Active companies managed | 2 | 10 |
 | Mentoring requests per rolling seven days | 2 | 5 |
 | Founder investment introductions per rolling seven days | 0 | 5 |
 | Applications per rolling day | 3 | 15 |

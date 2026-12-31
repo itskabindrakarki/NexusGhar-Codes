@@ -147,12 +147,14 @@ test('Upgrade separates existing profiles, retains activity and revokes only mov
       { name: 'Still a draft' },
     ])
     await conn.query(await sql('007_startup_brand_and_moderation'))
+    await conn.query(await sql('008_company_listings'))
     const {
       rows: [previous],
     } = await conn.query(
-      'select summary, solution, problem, removed_at, draft, logo from startups join startup_drafts using (owner_id)'
+      'select summary, solution, problem, is_company, removed_at, draft, logo from startups join startup_drafts using (owner_id)'
     )
     assert.deepEqual(previous, {
+      is_company: false,
       summary: 'Earlier summary',
       solution: 'Earlier solution',
       problem: '',

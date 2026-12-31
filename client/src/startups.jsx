@@ -52,7 +52,7 @@ export { Workspace } from './workspace'
 const kinds = ['Co-founder', 'Team member', 'Employee', 'Project contributor'],
   pays = ['Paid', 'Equity only', 'Pay + equity']
 export { Editor } from './editor'
-function Request({ kind, target, startup, opening, close }) {
+function Request({ kind, target, startup, opening, job, close }) {
   const { run } = useApp(),
     mine = useData(!startup ? '/startups?mine=yes' : null)
   const [sid, set] = useState(startup || '')
@@ -67,7 +67,7 @@ function Request({ kind, target, startup, opening, close }) {
           investment: 'Investment interest',
           mentoring: 'Request mentoring',
           invitation: 'Invite to a role',
-          application: 'Apply for this role',
+          application: job ? 'Apply for this job' : 'Apply for this role',
           access: 'Request solution access',
         }[kind]
       }
@@ -121,7 +121,7 @@ function Request({ kind, target, startup, opening, close }) {
               'area',
             ],
           ]}
-          submit="Send request"
+          submit={job ? 'Send application' : 'Send request'}
           save={(v) =>
             run(
               '/connections',
@@ -162,12 +162,14 @@ export function Reach({ p }) {
 }
 function Directory({ type, mine = false }) {
   const { categories, me, connections } = useApp(),
+    [posting, setPosting] = useState(false),
     [params, set] = useSearchParams(),
     [show, toggle] = useState(false)
   const get = (k) => params.get(k) || '',
     offset = +get('offset') || 0
   function change(k, v) {
     const next = new URLSearchParams(params)
+    if (k === 'show' && v === 'paid' && get('pay') === 'Equity only') next.delete('pay')
     if (v) next.set(k, v)
     else next.delete(k)
     if (k !== 'offset') next.delete('offset')
@@ -222,8 +224,8 @@ function Directory({ type, mine = false }) {
         sub={
           jobs
             ? general
-              ? 'Find a role with a startup in Nepal.'
-              : 'Explore open roles and see which skills each startup needs. Apply from a general user profile.'
+              ? 'Explore paid jobs and startup roles in Nepal.'
+              : 'Explore open roles and the skills teams need. Apply from a general user profile.'
             : people
               ? type === 'mentor'
                 ? 'Ask for guidance on a specific challenge.'
@@ -252,11 +254,12 @@ function Directory({ type, mine = false }) {
           </Link>
         )}
         {jobs && general && (
-          <Link to="/mine?post=yes" className="primary" title="Choose a startup to post a role">
-            <Plus /> Post a role
-          </Link>
+          <button className="primary" onClick={() => setPosting(true)}>
+            <Plus /> Post a job or role
+          </button>
         )}
       </Heading>
+      {posting && <PostingChoice close={() => setPosting(false)} />}
       {jobs && general && (
         <nav className="opportunityTabs" aria-label="My opportunities">
           <Link to="/opportunities" aria-current="page">
@@ -341,9 +344,24 @@ function Directory({ type, mine = false }) {
           )}
         </>
       ) : (
-        <section className="card pad stack">
+        <section className="card pad stack jobFilters">
+          <div className="opportunityKinds" role="group" aria-label="Browse opportunities">
+            {[
+              ['', 'All opportunities'],
+              ['paid', 'Paid jobs'],
+              ['startup', 'Startup roles'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                aria-pressed={get('show') === key}
+                onClick={() => change('show', key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="row between">
-            <button className="plain" onClick={() => toggle(!show)}>
+            <button className="plain" aria-expanded={show} onClick={() => toggle(!show)}>
               <SlidersHorizontal />
               Filters
             </button>
@@ -371,7 +389,11 @@ function Directory({ type, mine = false }) {
             {jobs && (
               <>
                 {field('kind', 'Role type', kinds)}
-                {field('pay', 'Compensation', pays)}
+                {field(
+                  'pay',
+                  'Compensation',
+                  get('show') === 'paid' ? pays.filter((x) => x !== 'Equity only') : pays
+                )}
               </>
             )}
             {startup
@@ -458,6 +480,54 @@ export function Projects({ mine }) {
 }
 export function Openings() {
   return <Directory type="opening" />
+}
+function PostingChoice({ close }) {
+  const { me, work } = useApp()
+  const employers = useData('/companies')
+  const eligible = work.data?.teams.filter((s) => s.owner_id === me.id && s.can_post) || []
+  return (
+    <Modal title="Who’s hiring?" close={close}>
+      <p>Choose a business to attach to your opening.</p>
+      <div className="employerList">
+        <Result state={employers} empty={null}>
+          {(items) =>
+            items
+              .filter((c) => !c.archived)
+              .map((c) => (
+                <Link key={c.id} to={'/companies/' + c.id + '?post=yes'}>
+                  <Emblem s={c} />
+                  <span>
+                    <b>{c.name}</b>
+                    <small>Company · Post a paid job</small>
+                  </span>
+                  <ChevronRight />
+                </Link>
+              ))
+          }
+        </Result>
+        {eligible.map((s) => (
+          <Link key={s.id} to={'/startup/' + s.id + '?post=yes'}>
+            <Emblem s={s} />
+            <span>
+              <b>{s.name}</b>
+              <small>Startup · Post a role</small>
+            </span>
+            <ChevronRight />
+          </Link>
+        ))}
+      </div>
+      <div className="row">
+        <Link className="primary" to="/companies/new?post=yes">
+          <Plus />
+          Add company
+        </Link>
+        <Link className="btn" to="/create">
+          <Rocket />
+          Create startup
+        </Link>
+      </div>
+    </Modal>
+  )
 }
 function MyStartup({ s }) {
   const [params] = useSearchParams(),
@@ -608,7 +678,9 @@ export function StartupTile({ s }) {
     </article>
   )
 }
-function Opening({ o, owner, member }) {
+export function Opening({ o, owner, member }) {
+  const employerPath = (o.is_company ? '/companies/' : '/startup/') + o.startup_id
+  const employerName = o.is_company ? 'View company' : 'View startup'
   const { me } = useApp(),
     [apply, set] = useState(false)
   return (
@@ -616,7 +688,7 @@ function Opening({ o, owner, member }) {
       {o.name && (
         <div className="row tileHeading">
           <Emblem s={{ ...o, id: o.startup_id }} size={44} />
-          <Link className="lineInfo" to={'/startup/' + o.startup_id}>
+          <Link className="lineInfo" to={employerPath}>
             <strong>{o.name}</strong>
             <small>
               {o.category} · {o.city}
@@ -627,7 +699,7 @@ function Opening({ o, owner, member }) {
       )}
       <h3>{o.title}</h3>
       <div className="row">
-        <span className="chip">{o.kind}</span>
+        <span className="chip">{o.is_company ? 'Company job' : o.kind}</span>
         <span className={'chip ' + (o.pay === 'Equity only' ? 'pending' : 'done')}>{o.pay}</span>
       </div>
       <small className="row">
@@ -644,13 +716,13 @@ function Opening({ o, owner, member }) {
           body={{ open: !o.open }}
           confirm={o.open ? 'Close this opening and pending applications?' : null}
         >
-          {o.open ? 'Close opening' : 'Reopen role'}
+          {o.open ? 'Close opening' : o.is_company ? 'Reopen job' : 'Reopen role'}
         </Action>
       ) : me.role !== 'general' ? (
         <div className="row">
           {o.name && (
-            <Link className="btn" to={'/startup/' + o.startup_id}>
-              View startup
+            <Link className="btn" to={employerPath}>
+              {employerName}
             </Link>
           )}
           {!o.name && o.open && <Save kind="opening" id={o.id} />}
@@ -659,13 +731,22 @@ function Opening({ o, owner, member }) {
         !member && (
           <div className="row">
             {o.name && (
-              <Link className="smallLink" to={'/startup/' + o.startup_id}>
-                View startup
+              <Link className="smallLink" to={employerPath}>
+                {employerName}
               </Link>
             )}
-            <button className="primary" onClick={() => set(true)}>
-              Apply
-            </button>
+            {o.applied ? (
+              <Link
+                className="btn"
+                to={'/requests?type=application&dir=Sent&startup=' + o.startup_id}
+              >
+                View application
+              </Link>
+            ) : (
+              <button className="primary" onClick={() => set(true)}>
+                Apply
+              </button>
+            )}
             {!o.name && <Save kind="opening" id={o.id} />}
           </div>
         )
@@ -675,6 +756,7 @@ function Opening({ o, owner, member }) {
           kind="application"
           startup={o.startup_id}
           opening={o.id}
+          job={o.is_company}
           close={() => set(false)}
         />
       )}

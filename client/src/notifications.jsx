@@ -1,9 +1,11 @@
+import { useDisclosure } from './useDisclosure'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
   Bell,
   BellRing,
+  Building2,
   CalendarDays,
   Check,
   CheckCheck,
@@ -30,6 +32,7 @@ const categories = {
   post: ['Community', MessagesSquare, 'blue'],
   profile: ['Account', ShieldCheck, 'teal'],
   mine: ['Startups', Rocket, 'violet'],
+  companies: ['Companies', Building2, 'blue'],
 }
 
 // Refresh only the notification queries when someone reads an update.
@@ -139,36 +142,9 @@ export function NotificationBell() {
   const {
     notifications: { recent, refresh },
   } = useApp()
-  const { key, pathname } = useLocation()
-  const [open, setOpen] = useState(false)
-  const container = useRef(null)
-  const trigger = useRef(null)
+  const { pathname } = useLocation()
+  const { open, setOpen, trigger, container, close, dismiss } = useDisclosure()
   const count = recent.data?.unread || 0
-  const close = () => setOpen(false)
-  const dismiss = () => {
-    close()
-    trigger.current?.focus({ preventScroll: true })
-  }
-  useEffect(() => {
-    setOpen(false)
-  }, [key])
-  useEffect(() => {
-    if (!open) return
-    function outside(event) {
-      if (!container.current?.contains(event.target)) setOpen(false)
-    }
-    function escape(event) {
-      if (event.key === 'Escape') dismiss()
-    }
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('focusin', outside)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('focusin', outside)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [open])
   return (
     <div className="noticeAnchor" ref={container}>
       <button

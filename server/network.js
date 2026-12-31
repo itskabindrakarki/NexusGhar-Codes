@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { profileDetails } from './profile-details.js'
 import { need, id, text, opt, web, found, notify, approved } from './core.js'
-import { project, pagination } from './access.js'
+import { project, listing, pagination } from './access.js'
 import { upload, storeImage, openImage } from './storage.js'
 const tags = z.array(text(65)).max(30)
 const examples = z
@@ -186,10 +186,15 @@ export function networkRoutes(r) {
     'post',
     '/visits',
     'member',
-    { kind: z.enum(['profile', 'startup']), target: id },
+    { kind: z.enum(['profile', 'startup', 'company']), target: id },
     async (q) => {
       const { kind, target } = q.b
-      const owner = kind === 'startup' ? (await project(q, target)).owner_id : target
+      let owner = target
+      if (kind !== 'profile') {
+        const s = await listing(q, target)
+        need(s.is_company === (kind === 'company'), 404, 'Listing unavailable.')
+        owner = s.owner_id
+      }
       const p = found(await q.one('select account_id from directory where id=$1', [owner]))
       if (p.account_id !== q.me.account_id)
         await q.rows(
@@ -201,7 +206,7 @@ export function networkRoutes(r) {
   r('get', '/views', 'member', null, (q) =>
     q.rows(
       `select kind,target,day,p.role,count(*)::int views from visits v join active_profiles p on p.id=v.viewer where
- ((kind='profile' and target=$1) or (kind='startup' and exists(select from startups s where s.id=v.target and s.owner_id=$1))) and day>=(now() at time zone 'Asia/Kathmandu')::date-29 group by kind,target,day,p.role order by day`,
+ ((kind='profile' and target=$1) or (kind in ('startup','company') and exists(select from startups s where s.id=v.target and s.owner_id=$1))) and day>=(now() at time zone 'Asia/Kathmandu')::date-29 group by kind,target,day,p.role order by day`,
       [q.uid]
     )
   )
@@ -210,10 +215,10 @@ export function networkRoutes(r) {
     const here = await q.one("select (now() at time zone 'Asia/Kathmandu')::date today")
     const rows = await q.rows(
       `select v.kind,v.target,v.day,
-      case when p.role='general' and exists(select 1 from startups s where s.owner_id=v.viewer and not s.archived)
+      case when p.role='general' and exists(select 1 from startups s where s.owner_id=v.viewer and not s.archived and not s.is_company)
       then 'founder' else p.role end as viewer_role, count(*)::int views
       from visits v join active_profiles p on p.id=v.viewer where
-      ((v.kind='profile' and v.target=$1) or (v.kind='startup' and exists(select from startups s where s.id=v.target and s.owner_id=$1)))
+      ((v.kind='profile' and v.target=$1) or (v.kind in ('startup','company') and exists(select from startups s where s.id=v.target and s.owner_id=$1)))
       and v.day between $2::date-29 and $2::date group by 1,2,3,4 order by v.day desc`,
       [q.uid, here.today]
     )
@@ -221,7 +226,7 @@ export function networkRoutes(r) {
       `select v.kind,v.target,count(distinct v.viewer)::int as monthly,
       (count(distinct v.viewer) filter(where v.day>=$2::date-6))::int as weekly
       from visits v join active_profiles p on p.id=v.viewer where
-      ((v.kind='profile' and v.target=$1) or (v.kind='startup' and exists(select from startups s where s.id=v.target and s.owner_id=$1)))
+      ((v.kind='profile' and v.target=$1) or (v.kind in ('startup','company') and exists(select from startups s where s.id=v.target and s.owner_id=$1)))
       and v.day between $2::date-29 and $2::date group by 1,2`,
       [q.uid, here.today]
     )
@@ -337,7 +342,7 @@ export function networkRoutes(r) {
         if (kind === 'person') found(await q.one('select id from directory where id=$1', [target]))
         if (kind === 'startup') await project(q, target)
         if (kind === 'opening')
-          await project(
+          await listing(
             q,
             found(await q.one('select startup_id from openings where id=$1', [target])).startup_id
           )

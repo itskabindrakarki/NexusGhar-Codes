@@ -111,7 +111,8 @@ test('New founder verifies an email, creates a private startup and posts an equi
   await page.getByRole('button', { name: 'Verify email' }).click()
   await expect(page.getByText(/All set/)).toBeVisible()
   await login(page, 'newfounder')
-  await page.getByRole('link', { name: 'Create startup', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await page.getByRole('link', { name: 'Create startup', exact: true }).click()
   await page.getByLabel('Startup name').fill('Pokhara Growers')
   await page.getByLabel('Industry').selectOption('Agriculture')
   await page.getByLabel('City or district').fill('Pokhara')
@@ -216,7 +217,9 @@ for (const role of ['general', 'mentor', 'investor']) {
     expect(bounds.y + bounds.height).toBeLessThan(main.y)
     await expect(rail.getByRole('navigation', { name: 'Explore' })).toHaveCount(0)
     const check = async () => {
-      await expect(page.locator('a[href="/create"]')).toHaveCount(general ? 1 : 0)
+      await expect(page.getByRole('button', { name: 'Create', exact: true })).toHaveCount(
+        general ? 1 : 0
+      )
       if (!general)
         await expect(
           page.locator('a[href="/mine"],a[href="/members"],a[href="/workspace"]')
@@ -253,7 +256,7 @@ for (const role of ['general', 'mentor', 'investor']) {
         const account = await page.locator('.accountRow').boundingBox()
         expect(account.x - last.x - last.width).toBeGreaterThan(4)
       } else if (general && width < 360) {
-        await expect(page.locator('.signedTop a.primary svg')).toBeVisible()
+        await expect(page.locator('.signedTop .createTrigger svg').first()).toBeVisible()
       }
       const clipped = await explore
         .locator('a')

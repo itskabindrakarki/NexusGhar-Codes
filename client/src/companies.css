@@ -1,0 +1,219 @@
+/* Company management and hiring */
+.companyForm {
+  max-width: 780px;
+  margin-inline: auto;
+}
+.companyPage > .smallLink,
+.companyForm > .smallLink {
+  justify-self: start;
+}
+.companyForm form {
+  gap: 21px;
+  padding: clamp(16px, 2.3vw, 30px);
+}
+.companyFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.companyForm form > small {
+  margin-top: -10px;
+  line-height: 1.5;
+}
+.companyForm .companyFooter {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  justify-content: flex-end;
+}
+.companyPage h2 {
+  font-size: 1.21rem;
+}
+.companyPage h1 {
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+}
+.companyPage .companyIdentity {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.companyIdentity small {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.companyIdentity small svg {
+  width: 16px;
+  height: 16px;
+}
+.companyIdentity small svg:last-of-type {
+  margin-left: 7px;
+}
+.companyActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.companyPage .auxCompany {
+  border: none;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.82rem;
+  padding-inline: 8px;
+}
+.companyActions .auxCompany {
+  margin-left: auto;
+}
+.companyPage .auxCompany:hover {
+  color: var(--ink);
+  background: var(--bg);
+}
+.companyEmpty {
+  display: grid;
+  justify-items: center;
+  padding: 32px 16px;
+  text-align: center;
+  gap: 8px;
+}
+.companyEmpty > svg {
+  background: var(--ng-following-bg);
+  color: var(--ng-blue);
+  width: 52px;
+  height: 52px;
+  padding: 13px;
+  border-radius: 17px;
+  margin-bottom: 6px;
+}
+.companyContext {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.employerList {
+  display: grid;
+  gap: 10px;
+}
+.employerList:empty,
+.employerList .empty:empty {
+  display: none;
+}
+.employerList a {
+  display: grid;
+  gap: 14px;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  padding: 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+}
+.employerList a:hover {
+  border-color: var(--teal);
+  background: var(--ng-light);
+}
+.opportunityKinds {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.opportunityKinds button {
+  padding: 9px 15px;
+  min-height: 38px;
+  border: none;
+  border-radius: 22px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.opportunityKinds button:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+.opportunityKinds button[aria-pressed='true'] {
+  background: var(--light);
+  color: var(--ng-teal-hover);
+}
+.jobFilters .opportunityKinds {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.trafficRoles .audienceHelp {
+  padding: 0;
+  border: none;
+  min-height: 30px;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  background: transparent;
+}
+.trafficRoles .audienceHelp svg {
+  color: var(--muted);
+  width: 15px;
+  height: 15px;
+}
+.trafficRoles .audienceHelp[aria-expanded='true'] {
+  color: var(--teal);
+}
+.trafficRoles .audienceNote {
+  font-size: 0.815rem;
+  border-radius: 9px;
+  background: var(--bg);
+  padding: 10px 12px;
+}
+.trafficRoles .oneRole .row {
+  gap: 7px;
+}
+@media (max-width: 620px) {
+  .companyForm .companyFields {
+    grid-template-columns: 1fr;
+  }
+  .companyActions .auxCompany {
+    margin-left: 0;
+  }
+  .companyPage .companyIdentity {
+    gap: 11px;
+  }
+  .companyActions {
+    gap: 7px;
+  }
+  .companyPage .companyActions :is(.btn, .primary) {
+    padding: 8px 11px;
+    font-size: 0.8rem;
+  }
+  .opportunityKinds {
+    gap: 2px;
+    justify-content: space-between;
+  }
+  .opportunityKinds button {
+    padding: 8px 9px;
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 390px) {
+  .opportunityKinds button {
+    flex: 1;
+    padding: 6px;
+    border-radius: 10px;
+    font-size: 0.735rem;
+  }
+}
+
+.viewing select {
+  text-overflow: ellipsis;
+}
+.trafficRoles .oneRole .row small {
+  min-width: 3.1em;
+}
+@media (max-width: 550px) {
+  .viewing label {
+    width: 100%;
+    gap: 8px;
+  }
+  .viewing select {
+    flex: 1;
+    max-width: none;
+    padding-left: 10px;
+    font-size: 0.89rem;
+  }
+}

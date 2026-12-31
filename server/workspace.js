@@ -24,13 +24,13 @@ export function workspaceRoutes(r) {
   // profile. Recheck membership on every load, even for a former assignee.
   r('get', '/my-work', 'general', null, async (q) => ({
     teams: await q.rows(
-      `select s.id,s.name,s.category,s.stage,s.visibility,s.owner_id,(select version from startup_logos where startup_id=s.id) logo_version,
+      `select s.id,s.name,s.category,s.stage,s.visibility,s.owner_id,('general'=any(s.audience) and s.visibility<>'invite') as can_post,(select version from startup_logos where startup_id=s.id) logo_version,
       case when s.owner_id=$1 then 'Founder' else m.title end as position,
       (select count(*)::int from openings o where o.open and o.startup_id=s.id) open_count,
       case when s.owner_id=$1 then (select count(distinct c.sender_id)::int from connections c
         where c.startup_id=s.id and c.kind='application' and c.status in ('pending','shortlisted')) end applicants
       from startups s left join memberships m on m.startup_id=s.id and m.profile_id=$1 and m.ended_at is null
-      where not s.archived and (s.owner_id=$1 or m.profile_id is not null)
+      where not s.is_company and not s.archived and (s.owner_id=$1 or m.profile_id is not null)
       order by (s.owner_id=$1) desc,s.id desc`,
       [q.uid]
     ),

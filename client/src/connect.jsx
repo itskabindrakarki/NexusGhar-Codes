@@ -28,7 +28,7 @@ const types = {
   access: 'Solution access',
 }
 export { Requests } from './requests'
-const filters = { all: 'All', unread: 'Unread', requests: 'Requests', projects: 'Startups' }
+const filters = { all: 'All', unread: 'Unread', requests: 'Requests', projects: 'Work' }
 const avatar = (t) => (
   <Avatar p={{ id: t.other_id, name: t.other_name, has_avatar: t.other_photo }} />
 )
@@ -88,7 +88,7 @@ function Threads({ id }) {
           <input
             type="search"
             aria-label="Search conversations"
-            placeholder="Search people or startups"
+            placeholder="Search people or businesses"
             value={search}
             onChange={(e) => change(e.target.value)}
           />
@@ -138,7 +138,7 @@ function Threads({ id }) {
                 <small>
                   {role || filter !== 'all' || query
                     ? 'No matching chats.'
-                    : 'Open a profile and choose Message, or connect through a startup.'}
+                    : 'Open a profile and choose Message, or respond to a request.'}
                 </small>
                 {query || filter !== 'all' || role ? (
                   <button
@@ -153,7 +153,7 @@ function Threads({ id }) {
                   </button>
                 ) : (
                   <Link to="/requests" className="accent">
-                    View startup requests →
+                    View requests →
                   </Link>
                 )}
               </div>
@@ -186,7 +186,7 @@ export function Messages() {
   )
   return (
     <div className="stack mailbox">
-      <Heading title="Messages" sub="Personal chats and startup conversations" />
+      <Heading title="Messages" sub="Personal chats, startups and hiring" />
       <div className={'card mailWindow' + (id ? ' mailSelected' : '')}>
         <Threads id={id} />
         {!id ? (

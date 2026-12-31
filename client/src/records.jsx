@@ -50,7 +50,9 @@ const tools = {
   ],
 }
 const startupViews = {
-  all: 'All startups',
+  all: 'All listings',
+  startup: 'Startups',
+  company: 'Companies',
   listed: 'Active',
   homepage: 'Homepage',
   archived: 'Archived',
@@ -95,7 +97,26 @@ function Manage({ r, company, close }) {
           Boolean
         )
     : [r.suspended ? 'reinstate' : 'suspend']
-  const [Icon, label, description] = tools[action] || []
+  const options = r.is_company
+    ? {
+        remove: [
+          Trash2,
+          'Delete company',
+          'Hide this company, close its jobs and hiring conversations and cancel upcoming meetings. Staff can return it to the company archive.',
+        ],
+        restore: [
+          ArchiveRestore,
+          'Return to archive',
+          'The employer can restore this listing from My companies. Closed jobs stay closed.',
+        ],
+        closeRoles: [
+          BriefcaseBusiness,
+          'Close open jobs',
+          'Close all open jobs and pending applications. Existing conversations stay open.',
+        ],
+      }
+    : tools
+  const [Icon, label, description] = options[action] || []
   const destructive = action === 'remove' || action === 'suspend'
   async function submit(e) {
     e.preventDefault()
@@ -105,19 +126,26 @@ function Manage({ r, company, close }) {
       '/admin/' + (company ? 'startups' : 'accounts') + '/' + r.id,
       'patch',
       { action, reason: reason.trim() },
-      company ? 'Startup updated' : 'Account updated',
+      company ? (r.is_company ? 'Company updated' : 'Startup updated') : 'Account updated',
       close
     )
     setBusy(false)
   }
   return (
-    <Modal title={label || (company ? 'Manage startup' : 'Manage account')} close={close}>
+    <Modal
+      title={
+        label || (company ? (r.is_company ? 'Manage company' : 'Manage startup') : 'Manage account')
+      }
+      close={close}
+    >
       <div className="staffSelected">
         {company ? <Emblem s={r} source="admin/startups" size={48} /> : <Avatar p={r} />}
         <div>
           <b>{r.name}</b>
           <small>
-            {company ? 'Founder · ' + r.founder : roles[r.role] + ' · ' + (r.email || r.phone)}
+            {company
+              ? (r.is_company ? 'Employer · ' : 'Founder · ') + r.founder
+              : roles[r.role] + ' · ' + (r.email || r.phone)}
           </small>
         </div>
       </div>
@@ -125,7 +153,11 @@ function Manage({ r, company, close }) {
         <form className="stack staffDecision" onSubmit={submit}>
           <p className={destructive ? 'warnStaff' : 'notice'}>{description}</p>
           <label>
-            {company ? 'Reason shared with the founder' : 'Reason for the staff log'}
+            {company
+              ? r.is_company
+                ? 'Reason shared with the employer'
+                : 'Reason shared with the founder'
+              : 'Reason for the staff log'}
             <textarea
               rows={3}
               maxLength={400}
@@ -175,7 +207,7 @@ function Manage({ r, company, close }) {
               </div>
               <div className="staffSummary">
                 <small>
-                  {r.category} · {r.stage} ·{' '}
+                  {r.category} · {r.is_company ? 'Company' : r.stage} ·{' '}
                   {r.visibility === 'invite' ? 'invite only' : r.visibility}
                 </small>
                 <p>{r.summary}</p>
@@ -191,7 +223,7 @@ function Manage({ r, company, close }) {
           )}
           <div className="staffTools">
             {actions.map((k) => {
-              const [Tool, name] = tools[k]
+              const [Tool, name] = options[k]
               return (
                 <button
                   key={k}
@@ -233,10 +265,10 @@ export function Records({ company = false }) {
   return (
     <>
       <Heading
-        title={company ? 'Startups' : 'Accounts'}
+        title={company ? 'Business listings' : 'Accounts'}
         sub={
           company
-            ? 'Manage listings, recruitment and removed startups.'
+            ? 'Manage startups, companies and recruitment.'
             : 'Manage member access and review verification status.'
         }
       />
@@ -249,7 +281,7 @@ export function Records({ company = false }) {
               type="search"
               maxLength={100}
               placeholder={
-                company ? 'Search startups or founders' : 'Search names, emails or phone numbers'
+                company ? 'Search listings or owners' : 'Search names, emails or phone numbers'
               }
               value={term}
               onChange={(e) => setTerm(e.target.value)}
@@ -286,7 +318,9 @@ export function Records({ company = false }) {
                       <b>{r.name}</b>
                       <small>
                         {company
-                          ? [r.founder, r.category, r.city].filter(Boolean).join(' · ')
+                          ? [r.is_company ? 'Company' : 'Startup', r.founder, r.category, r.city]
+                              .filter(Boolean)
+                              .join(' · ')
                           : [roles[r.role], r.email || r.phone].join(' · ')}
                       </small>
                     </div>

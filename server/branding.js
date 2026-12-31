@@ -1,11 +1,11 @@
 import multer from 'multer'
 import { tx } from './db.js'
 import { current, need, found } from './core.js'
-import { project } from './access.js'
+import { listing } from './access.js'
 import { sealImage, revealImage } from './storage.js'
 
 // Ordinary JSON writes continue to work. The multipart variant atomically
-// commits validated startup data together with a single encrypted logo.
+// commits validated listing data together with a single encrypted logo.
 const receive = multer({
   storage: multer.memoryStorage(),
   limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 1, fieldSize: 65536 },
@@ -20,7 +20,7 @@ export async function withLogo(req, res, next) {
       need(
         req.file && typeof req.body?.values === 'string',
         400,
-        'Include startup details and a logo.'
+        'Include listing details and a logo.'
       )
       req.body = JSON.parse(req.body.values)
       next()
@@ -55,7 +55,7 @@ export function brandingRoutes(r) {
     return revealImage(row.logo)
   })
   r('get', '/startups/:id/logo', 'member', null, async (q) => {
-    const s = await project(q, q.id)
+    const s = await listing(q, q.id)
     found(await q.one('select id from directory where id=$1', [s.owner_id]))
     need(!s.archived || s.owner_id === q.uid)
     return revealImage(

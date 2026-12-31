@@ -1,0 +1,493 @@
+/* Shared member navigation */
+.signedTop {
+  box-shadow: 0 3px 14px #102b4605;
+}
+.appView .signedTop nav.mainTabs a {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.appView .signedTop nav.mainTabs a.active {
+  font-weight: 700;
+}
+.signedTop nav.mainTabs a:is(:hover, .active) svg {
+  stroke-width: 2.15;
+}
+.signedTop .accountRow {
+  gap: 12px;
+}
+.createAnchor {
+  position: relative;
+  flex: none;
+}
+.appView .signedTop .createTrigger {
+  gap: 7px;
+  padding-inline: 14px 11px;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px #00766f1a;
+}
+.signedTop .createTrigger svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+}
+.signedTop .createTrigger .createArrow {
+  width: 15px;
+}
+.createTrigger[aria-expanded='true'] .createArrow {
+  transform: rotate(180deg);
+}
+.createMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  width: 328px;
+  max-height: calc(100dvh - 88px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  background: white;
+  padding: 7px;
+  box-shadow:
+    0 18px 50px #102b4624,
+    0 3px 8px #102b4608;
+}
+.createMenu a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 11px;
+  border-radius: 12px;
+  color: var(--ink);
+}
+.createMenu a:hover,
+.createMenu a:focus-visible {
+  background: var(--bg);
+}
+.createMenu a:focus-visible {
+  outline-offset: -3px;
+}
+.createMenu a > svg {
+  width: 16px;
+  color: var(--muted);
+}
+.createMenu strong {
+  font-size: 0.94rem;
+}
+.createMenu small {
+  font-size: 0.81rem;
+  line-height: 1.45;
+  margin-top: 3px;
+}
+.createGlyph {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+  border-radius: 13px;
+  background: var(--light);
+  color: var(--teal);
+}
+.createMenu a:last-child .createGlyph {
+  color: var(--ng-blue);
+  background: var(--ng-following-bg);
+}
+.createGlyph svg {
+  width: 21px;
+  height: 21px;
+}
+.appView .rail.card > .identity {
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(110deg, #f2faf9, #f9fbff);
+  min-height: 76px;
+  letter-spacing: -0.01em;
+}
+.appView .rail.card > .identity .avatar {
+  box-shadow:
+    0 0 0 3px white,
+    0 2px 7px #102b461f;
+}
+.appView .rail.card > .identity small {
+  font-size: 0.8rem;
+}
+.appView .rail.card nav a {
+  gap: 12px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #29465f;
+}
+.appView .rail.card nav a svg {
+  color: var(--nav-icon, var(--ng-teal));
+  stroke-width: 1.9;
+  width: 19px;
+  height: 19px;
+}
+.rail.card nav a:is([href='/messages'], [href='/companies'], [href='/dashboard']) {
+  --nav-icon: var(--ng-blue);
+}
+.rail.card nav a:is([href='/schedule'], [href='/members']) {
+  --nav-icon: var(--ng-role-founder);
+}
+.rail.card nav a:is([href='/saved'], [href='/mine']) {
+  --nav-icon: var(--ng-role-investor);
+}
+.appView .rail.card nav a:hover {
+  background: #f2f6f9;
+  color: var(--ink);
+}
+.appView .rail.card nav a.active {
+  background: var(--light);
+  color: var(--ng-teal-hover);
+  font-weight: 700;
+  --nav-icon: var(--ng-teal-hover);
+}
+.appView .rail.card nav small,
+.rail.card .teamLinks > small {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.appView .rail.card .bottomTools button {
+  font-size: 0.825rem;
+  color: var(--muted);
+}
+.appView .rail.card .bottomTools button:last-child:hover {
+  color: var(--ng-error);
+  background: var(--ng-error-bg);
+}
+.rail.card .teamLinks a {
+  font-size: 0.86rem;
+}
+.rail.card .teamLinks {
+  display: grid;
+  gap: 3px;
+}
+@media (max-width: 920px) {
+  .createMenu {
+    top: calc(100% + 6px);
+  }
+  .appView .rail.card nav a {
+    min-height: 44px;
+  }
+}
+@media (max-width: 550px) {
+  .createMenu {
+    position: fixed;
+    inset: 59px 3vw auto;
+    width: auto;
+    max-height: calc(100dvh - 74px);
+  }
+  .appView .signedTop .accountRow .createTrigger .createArrow {
+    display: none;
+  }
+  .appView .signedTop .createTrigger {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .appView .signedTop .accountRow {
+    gap: 6px;
+  }
+}
+@media (max-width: 359px) {
+  .appView .signedTop .accountRow .createTrigger {
+    padding: 0;
+  }
+}
+
+/* The composer leads the feed for every member role. */
+.appView .feed {
+  align-items: start;
+}
+.appView .feed .feedComposer {
+  display: grid;
+  gap: 13px;
+  padding: 18px 20px 12px;
+  box-shadow: 0 2px 6px #102b4605;
+}
+.feedComposer .prompt {
+  display: flex;
+  width: 100%;
+  color: var(--muted);
+  gap: 13px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 400;
+  font-size: 0.94rem;
+}
+.feedComposer .prompt .avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.feedComposer .prompt > span:last-child {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid #e8eef2;
+  border-radius: 23px;
+  text-align: left;
+  line-height: 1.4;
+  padding: 12px 17px;
+}
+.feedComposer .prompt:hover > span:last-child {
+  background: #eff6f6;
+  border-color: #b7d8d5;
+  color: var(--ng-teal-hover);
+}
+.composerChoices,
+.feedModes,
+.feedLabel,
+.feedAside h2 {
+  display: flex;
+  align-items: center;
+}
+.composerChoices {
+  padding-top: 10px;
+  border-top: 1px solid #e8eef2;
+  gap: clamp(2px, 0.85vw, 16px);
+}
+.composerChoices button {
+  min-height: 38px;
+  font-size: 0.85rem;
+}
+.composerChoices button:not(.primary) {
+  border: none;
+  padding: 7px 10px;
+  background: transparent;
+  font-weight: 500;
+  color: #344f67;
+}
+.composerChoices button:not(.primary):hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+.composerChoices button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+.composerChoices button:first-child svg {
+  color: var(--ng-blue);
+}
+.composerChoices button:nth-child(2) svg {
+  color: var(--ng-role-investor);
+}
+.composerChoices button:nth-child(3) svg {
+  color: var(--ng-role-founder);
+}
+.composerChoices button.primary {
+  margin-inline-start: auto;
+  padding: 8px 19px;
+}
+.composerChoices .primary svg {
+  width: 15px;
+}
+.feedLabel {
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 -3px;
+}
+.feedLabel h1 {
+  font-size: clamp(1.12rem, 1.7vw, 1.35rem);
+}
+.feedModes {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: #e7eef2;
+}
+.feedModes button {
+  border: none;
+  min-height: 30px;
+  padding: 5px 13px;
+  font-size: 0.79rem;
+  border-radius: 8px;
+  color: var(--muted);
+  font-weight: 500;
+  background: transparent;
+}
+.feedModes button:hover {
+  color: var(--ng-teal-hover);
+}
+.feedModes button[aria-pressed='true'] {
+  color: var(--ng-teal-hover);
+  background: white;
+  font-weight: 700;
+  box-shadow: 0 1px 3px #102b461a;
+}
+.feedAside h2 {
+  font-size: 1.02rem;
+  gap: 9px;
+}
+.feedAside h2 svg {
+  color: var(--teal);
+}
+.feedAside .card:nth-child(2) h2 svg {
+  color: var(--ng-blue);
+}
+.feedAside .card {
+  padding: 18px 19px;
+}
+.feedAside .feedQuiet {
+  font-size: 0.86rem;
+}
+.feedAside .miniPerson a:last-child {
+  background: var(--light);
+  border: none;
+}
+.feedAside .miniPerson a:last-child:hover {
+  color: white;
+  background: var(--teal);
+}
+.storyCard .tag {
+  border-radius: 20px;
+  color: var(--ng-teal-hover);
+  background: var(--light);
+}
+.storyCard .tag[data-kind='Idea'] {
+  color: var(--ng-warning);
+  background: var(--ng-warning-bg);
+}
+.storyCard .tag[data-kind='Question'] {
+  color: var(--ng-role-founder);
+  background: #f0ebff;
+}
+.storyCard .tag[data-kind='Milestone'] {
+  color: var(--ng-blue);
+  background: var(--ng-following-bg);
+}
+.feed .storyCard .postActions {
+  border-top: 1px solid #e8eef2;
+  margin-top: 1px;
+  padding-top: 9px;
+}
+.feed .storyCard .postActions button {
+  min-height: 37px;
+}
+@media (min-width: 1031px) {
+  .appView .feed {
+    grid-template-columns: minmax(0, 1fr) clamp(268px, 22.4vw, 320px);
+  }
+}
+@media (max-width: 550px) {
+  .appView .feed .feedComposer {
+    padding: 13px 12px 8px;
+    gap: 11px;
+  }
+  .feedComposer .prompt {
+    font-size: 0.84rem;
+    gap: 9px;
+  }
+  .feedComposer .prompt .avatar {
+    height: 38px;
+    width: 38px;
+  }
+  .feedComposer .prompt > span:last-child {
+    padding: 10px 13px;
+    border-radius: 20px;
+  }
+  .composerChoices {
+    justify-content: space-between;
+    gap: 2px;
+    padding-top: 7px;
+  }
+  .composerChoices button:not(.primary),
+  .composerChoices button.primary {
+    gap: 4px;
+    padding: 6px;
+    font-size: 0.775rem;
+  }
+  .composerChoices button.primary {
+    margin: 0;
+    padding-inline: 11px;
+  }
+  .composerChoices button svg {
+    width: 16px;
+  }
+  .feedModes button {
+    font-size: 0.73rem;
+    padding-inline: 9px;
+  }
+  .feedLabel h1 {
+    font-size: 1.06rem;
+  }
+  .feed .storyCard .postActions {
+    gap: 3px;
+  }
+  .feed .storyCard .postActions button {
+    font-size: 0.78rem;
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .appView .feed > .stack {
+    gap: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .composerChoices button.primary svg {
+    display: none;
+  }
+  .composerChoices button:not(.primary) {
+    padding-inline: 3px;
+  }
+  .feedModes button {
+    padding-inline: 6px;
+  }
+  .feedLabel h1 {
+    font-size: 1rem;
+  }
+}
+
+.storyCard .identity,
+.storyCard .identity > span:last-child {
+  min-width: 0;
+}
+.storyCard .postOccupation::after {
+  content: ' · ';
+}
+.storyCard .identity time {
+  white-space: nowrap;
+}
+@media (max-width: 740px) {
+  .storyCard .identity {
+    gap: 9px;
+  }
+  .storyCard .identity .avatar {
+    width: 38px;
+    height: 38px;
+  }
+  .storyCard .postOccupation {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .storyCard .postOccupation::after {
+    content: none;
+  }
+  .storyCard .identity small {
+    font-size: 0.765rem;
+    line-height: 1.45;
+  }
+  .storyCard > .row:first-child > .row {
+    gap: 2px;
+  }
+  .storyCard .tag {
+    font-size: 0.73rem;
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 359px) {
+  .storyCard .identity time {
+    font-size: 0.69rem;
+  }
+  .storyCard .identity .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .storyCard .identity {
+    gap: 6px;
+  }
+}

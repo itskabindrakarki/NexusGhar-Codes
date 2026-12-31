@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import {
   Sprout,
+  Building2,
   Star,
   Dumbbell,
   Rocket,
@@ -100,7 +101,7 @@ export function BrandImage({ path, alt, fallback }) {
 export function Emblem({ s, size = 43, source = 'startups' }) {
   const [, Icon, i] = icons.find(([test]) => test.test(`${s.name} ${s.category}`)) || [
     null,
-    Rocket,
+    s.is_company ? Building2 : Rocket,
     (s.id || 0) % 5,
   ]
   return (

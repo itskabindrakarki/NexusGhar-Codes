@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   Rocket,
-  LayoutDashboard,
-  PanelsTopLeft,
-  Inbox,
+  Lightbulb,
+  CircleHelp,
+  Image as ImageIcon,
+  ListChecks,
+  UsersRound,
   UserRoundPlus,
-  SlidersHorizontal,
 } from 'lucide-react'
 import { Tick, prettyDate, plural } from './parts'
 import { Heart, MessageCircle, Share2, Flag, Pencil, Trash2 } from 'lucide-react'
@@ -141,11 +142,20 @@ export function Post({ post: p, inStartup = false }) {
           p={{
             ...p,
             id: p.author_id,
-            heading: [p.heading, fmt(p.created_at)].filter(Boolean).join(' · '),
+            heading: (
+              <>
+                {p.heading && <span className="postOccupation">{p.heading}</span>}
+                <time dateTime={p.created_at} title={fmt(p.created_at)}>
+                  {fmt(p.created_at)}
+                </time>
+              </>
+            ),
           }}
         />
         <div className="row">
-          <span className="tag">{p.kind}</span>
+          <span className="tag" data-kind={p.kind}>
+            {p.kind}
+          </span>
           <Save kind="post" id={p.id} />
         </div>
       </div>
@@ -221,8 +231,8 @@ export function SinglePost() {
   )
 }
 export function Feed() {
-  const { me, connections, work } = useApp(),
-    [open, set] = useState(false),
+  const { me, work } = useApp(),
+    [composer, compose] = useState(null),
     [mode, modeSet] = useState('Latest'),
     [offset, page] = useState(0)
   const posts = useData(
@@ -246,118 +256,130 @@ export function Feed() {
         .filter(Boolean)
         .slice(0, 3)
     : people.data?.slice(0, 3)
-  const pending = connections.filter(
-    (c) => c.recipient_id === me.id && c.status === 'pending'
-  ).length
+  const shortcuts = [
+    [ImageIcon, 'Photo', { requireImage: true }],
+    [Lightbulb, 'Idea', { kind: 'Idea' }],
+    [CircleHelp, 'Question', { kind: 'Question' }],
+  ]
   return (
-    <>
-      <div className="welcome stack">
-        <h1>Namaste, {me.name.split(' ')[0]}!</h1>
-        <span>
-          {plural(tasks.length, 'open task')} · {plural(pending, 'pending request')}
-        </span>
-        <div className="row">
-          <Link className="btn" to="/dashboard">
-            <LayoutDashboard />
-            Dashboard
-          </Link>
-          <Link className="btn" to={me.role === 'general' ? '/workspace' : '/requests'}>
-            {general ? <PanelsTopLeft /> : <Inbox />}
-            {general ? 'Workspace' : 'Requests'}
-          </Link>
-        </div>
-      </div>
-      <div className="feed">
-        <div className="stack">
-          <button className="card prompt row" onClick={() => set(true)}>
+    <div className="feed">
+      <div className="stack">
+        <section className="card feedComposer" aria-label="Create a post">
+          <button className="prompt" onClick={() => compose({})}>
             <Avatar p={me} />
             <span>Share an update or ask a question…</span>
-            <b>
-              <Pencil /> Post
-            </b>
           </button>
-          <div className="row between feedLabel">
-            <h2>Community feed</h2>
-            <SlidersHorizontal />
-            <select
-              aria-label="Feed"
-              value={mode}
-              onChange={(e) => {
-                modeSet(e.target.value)
-                page(0)
-              }}
-            >
-              <option>Latest</option>
-              <option>Following</option>
-            </select>
+          <div className="composerChoices">
+            {shortcuts.map(([Icon, title, options]) => (
+              <button key={title} onClick={() => compose(options)}>
+                <Icon aria-hidden="true" />
+                {title}
+              </button>
+            ))}
+            <button className="primary" onClick={() => compose({})}>
+              <Pencil aria-hidden="true" />
+              Post
+            </button>
           </div>
-          <Result
-            state={posts}
-            empty={
-              mode === 'Latest'
-                ? 'Share the first update with your community.'
-                : 'Follow someone to see their posts here.'
-            }
-          >
-            {(list) => list.map((p) => <Post key={p.id} post={p} />)}
-          </Result>
-          <Pager offset={offset} size={posts.data?.length} change={page} />
+        </section>
+        <div className="feedLabel">
+          <h1>Community feed</h1>
+          <div className="feedModes" role="group" aria-label="Feed">
+            {['Latest', 'Following'].map((label) => (
+              <button
+                key={label}
+                aria-pressed={mode === label}
+                onClick={() => {
+                  modeSet(label)
+                  page(0)
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-        <aside className="stack feedAside">
-          <div className="card pad">
-            <div className="row between">
-              <h3>My tasks</h3>
-              <Link className="smallLink" to={general ? '/workspace' : '/schedule'}>
-                View all
+        <Result
+          state={posts}
+          empty={
+            mode === 'Latest'
+              ? 'Share the first update with your community.'
+              : 'Follow someone to see their posts here.'
+          }
+        >
+          {(list) => list.map((p) => <Post key={p.id} post={p} />)}
+        </Result>
+        <Pager offset={offset} size={posts.data?.length} change={page} />
+      </div>
+      <aside className="stack feedAside">
+        <div className="card pad">
+          <div className="row between">
+            <h2>
+              <ListChecks />
+              My tasks
+            </h2>
+            <Link className="smallLink" to={general ? '/workspace' : '/schedule'}>
+              View all
+            </Link>
+          </div>
+          {tasks.slice(0, 3).map((t) => (
+            <div className="miniTask" key={t.id}>
+              <Tick item={t} personal={!general} />
+              <Link to={general ? '/workspace/' + t.startup_id : '/schedule?day=' + t.due}>
+                <b>{t.title}</b>
+                <small>
+                  {t.name && t.name + ' · '}
+                  {prettyDate(t.due)}
+                </small>
               </Link>
             </div>
-            {tasks.slice(0, 3).map((t) => (
-              <div className="miniTask" key={t.id}>
-                <Tick item={t} personal={!general} />
-                <Link to={general ? '/workspace/' + t.startup_id : '/schedule?day=' + t.due}>
-                  <b>{t.title}</b>
-                  <small>
-                    {t.name && t.name + ' · '}
-                    {prettyDate(t.due)}
-                  </small>
-                </Link>
-              </div>
-            ))}
-            {!tasks.length && (
-              <p className="feedQuiet">
-                {general
-                  ? 'Tasks assigned to you in Workspace will appear here.'
-                  : 'Add a reminder in My schedule.'}
-              </p>
-            )}
-          </div>
-          <div className="card pad">
-            <h3>People to meet</h3>
-            {suggestions?.map((p) => (
-              <div className="miniPerson" key={p.id}>
-                <Name p={{ ...p, heading: p.role === 'general' ? p.heading : '', city: '' }} />
-                <Link aria-label={'View ' + p.name + ' profile'} to={'/people/' + p.id}>
-                  <UserRoundPlus />
-                </Link>
-              </div>
-            ))}
-            {!suggestions?.length && (
-              <p className="feedQuiet">Suggestions will appear as members join.</p>
-            )}
-            {general && (
-              <div className="row between morePeople">
-                <Link to="/mentors" className="smallLink">
-                  All mentors
-                </Link>
-                <Link to="/investors" className="smallLink">
-                  All investors
-                </Link>
-              </div>
-            )}
-          </div>
-        </aside>
-      </div>
-      {open && <Composer close={() => set(false)} />}
-    </>
+          ))}
+          {!tasks.length && (
+            <p className="feedQuiet">
+              {general
+                ? 'Tasks assigned to you in Workspace will appear here.'
+                : 'Add a reminder in My schedule.'}
+            </p>
+          )}
+        </div>
+        <div className="card pad">
+          <h2>
+            <UsersRound />
+            People to meet
+          </h2>
+          {suggestions?.map((p) => (
+            <div className="miniPerson" key={p.id}>
+              <Name p={{ ...p, heading: p.role === 'general' ? p.heading : '', city: '' }} />
+              <Link aria-label={'View ' + p.name + ' profile'} to={'/people/' + p.id}>
+                <UserRoundPlus />
+              </Link>
+            </div>
+          ))}
+          {!suggestions?.length && (
+            <p className="feedQuiet">Suggestions will appear as members join.</p>
+          )}
+          {general && (
+            <div className="row between morePeople">
+              <Link to="/mentors" className="smallLink">
+                All mentors
+              </Link>
+              <Link to="/investors" className="smallLink">
+                All investors
+              </Link>
+            </div>
+          )}
+        </div>
+      </aside>
+      {composer && (
+        <Composer
+          {...composer}
+          close={() => compose(null)}
+          onPublish={() => {
+            page(0)
+            modeSet('Latest')
+          }}
+        />
+      )}
+    </div>
   )
 }

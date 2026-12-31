@@ -24,8 +24,8 @@ export function Logo() {
 const guide = {
   'Build a startup': [
     'general',
-    'Share an idea or an established business',
-    'Create a startup, control who sees your solution, recruit teammates and track work together.',
+    'Build a team around your idea',
+    'Choose Create startup to recruit teammates, decide who can see your solution and track your work together.',
   ],
   'Join a team': [
     'general',
@@ -175,12 +175,16 @@ export function Home() {
             'Yes. Both options are included in a general account.',
           ],
           [
+            'Can an established company hire here?',
+            'Yes. Use a general account and select Create → Add company. Introduce your business, then post a paid job. You can skip the startup pitch.',
+          ],
+          [
             'What can others see?',
             'Public startups show their solution to your chosen audiences. A private listing shares its summary until you grant access. Invite-only startups stay out of discovery.',
           ],
           [
             'Does NexusGhar charge for access?',
-            'Access is free. A role’s compensation terms come from the startup. NexusGhar does not process payments.',
+            'Access is free. The startup or company sets the compensation for each role. NexusGhar does not process payments.',
           ],
         ].map(([q, a]) => (
           <details key={q}>
@@ -463,7 +467,7 @@ export function Entry({ mode }) {
                   </div>
                   <small>
                     {role === 'general'
-                      ? 'Start a venture or join a team.'
+                      ? 'Start a venture, join a team or hire for a company.'
                       : 'Approval is required before you can connect.'}{' '}
                     Each email or phone number can have one role.
                   </small>

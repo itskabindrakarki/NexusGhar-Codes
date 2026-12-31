@@ -1,7 +1,7 @@
 import { brandingRoutes, withLogo, draftLogo, saveLogo, logoVersion } from './branding.js'
 import { z } from 'zod'
 import { approved, need, found, text, opt, id, choices, audit, notify, serialize } from './core.js'
-import { project, limit, visible, viewer, pagination } from './access.js'
+import { project, listing, limit, visible, viewer, pagination } from './access.js'
 export const stages = [
   'Idea',
   'Research and Validation',
@@ -26,7 +26,7 @@ const fields = {
   reason: opt(300),
 }
 // Recheck the curator's public discovery rights independently of each viewer's rights.
-const canFeature = `s.visibility='public' and not s.archived and curator.role in ('mentor','investor')
+const canFeature = `not s.is_company and s.visibility='public' and not s.archived and curator.role in ('mentor','investor')
  and curator.account_id<>d.account_id and curator.role=any(s.audience)
  and (curator.role<>'investor' or s.funding and d.approved)`
 const team = `exists(select from memberships m where m.profile_id=$1 and m.startup_id=s.id and ended_at is null)`
@@ -71,7 +71,10 @@ async function save(q) {
   let s, prev
   if (q.id) {
     prev = found(
-      await q.one('select * from startups where owner_id=$1 and id=$2 for update', [uid, q.id])
+      await q.one(
+        'select * from startups where owner_id=$1 and id=$2 and not is_company for update',
+        [uid, q.id]
+      )
     )
     need(!prev.archived, 409, 'Restore before editing.')
     const change =
@@ -171,7 +174,7 @@ export function startupRoutes(r) {
  ${logoVersion},(select count(*)::int from openings o where o.open and o.startup_id=s.id) open_count,
  (select json_agg(r) from (select o.id,o.title,o.pay,o.kind,o.location from openings o
  where o.open and o.startup_id=s.id order by o.id desc limit 3) r) role_preview,
- case when s.owner_id=$1 or ${team} then pr.percent end percent from startups s join directory d on d.id=s.owner_id join progress pr on pr.startup_id=s.id where ${visible}
+ case when s.owner_id=$1 or ${team} then pr.percent end percent from startups s join directory d on d.id=s.owner_id join progress pr on pr.startup_id=s.id where not s.is_company and ${visible}
  and (not s.archived or s.owner_id=$1) and ($4=0 or d.id=$4) and ($5='' or s.category=$5) and (concat_ws(' ',s.name,s.summary,s.city,s.stage) ilike '%'||$6||'%'
  or exists(select from openings o where o.startup_id=s.id and o.open and concat_ws(' ',o.title,o.description) ilike '%'||$6||'%'))
  and (not $13 or (s.owner_id<>$1 and not ${team} and not s.archived and s.visibility<>'invite' and
@@ -290,7 +293,7 @@ export function startupRoutes(r) {
     if (!q.b.archived) await limit(q, 'startup')
     found(
       await q.one(
-        'update startups set archived=$1,showcase=false,funding=false where id=$2 and owner_id=$3 and removed_at is null returning id',
+        'update startups set archived=$1,showcase=false,funding=false where id=$2 and owner_id=$3 and not is_company and removed_at is null returning id',
         [q.b.archived, q.id, q.uid]
       )
     )
@@ -301,11 +304,13 @@ export function startupRoutes(r) {
   // Specialists may browse openings only on ventures already visible to them. Writes stay general-only.
   r('get', '/openings', 'member', null, (q) =>
     q.rows(
-      `select o.*,s.name,s.category,s.city,s.stage,${logoVersion} from openings o join startups s on s.id=o.startup_id
+      `select o.*,s.name,s.category,s.city,s.stage,s.is_company,
+ exists(select from connections c where c.opening_id=o.id and c.sender_id=$1 and c.status in ('pending','shortlisted','accepted')) as applied,${logoVersion} from openings o join startups s on s.id=o.startup_id
  where ${visible} and s.visibility<>'invite' and not s.archived and o.open and s.owner_id<>$1 and 'general'=any(s.audience) and not ${team}
  and ($4='' or ($4='mine' and s.category=any($5::text[])) or s.category=$4)
  and ($6='' or o.kind=$6) and ($7='' or o.pay=$7) and concat_ws(' ',s.name,s.city,o.title,o.description) ilike '%'||$8||'%'
- and ($11=0 or o.id=$11) order by o.id desc limit $9 offset $10`,
+ and ($11=0 or o.id=$11)
+ and ($12='all' or ($12='paid' and o.pay in ('Paid','Pay + equity')) or ($12='startup' and not s.is_company)) order by o.id desc limit $9 offset $10`,
       [
         ...viewer(q),
         String(q.req.query.interest || ''),
@@ -315,6 +320,7 @@ export function startupRoutes(r) {
         String(q.req.query.q || '').slice(0, 90),
         ...pagination(q),
         q.req.query.one ? id.parse(q.req.query.one) : 0,
+        z.enum(['all', 'paid', 'startup']).default('all').parse(q.req.query.show),
       ]
     )
   )
@@ -347,7 +353,8 @@ export function startupRoutes(r) {
   )
   r('patch', '/openings/:id', 'general', { open: z.boolean() }, async (q) => {
     const o = found(await q.one('select * from openings where id=$1 for update', [q.id]))
-    await project(q, o.startup_id, 'owner')
+    const employer = await listing(q, o.startup_id, 'owner')
+    need(!employer.archived, 409, 'Restore this listing before changing its openings.')
     await q.rows('update openings set open=$1 where id=$2', [q.b.open, q.id])
     if (!q.b.open)
       await q.rows(

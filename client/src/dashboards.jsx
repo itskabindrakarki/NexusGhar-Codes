@@ -17,6 +17,7 @@ import {
   ChartColumn,
   Compass,
   Rocket,
+  Building2,
   User,
   Info,
   MessageCircle,
@@ -42,18 +43,32 @@ const count = (rows) => rows.reduce((n, r) => n + r.views, 0)
 const sentApps = '/requests?type=application&dir=Sent',
   invites = '/requests?type=invitation&dir=Received'
 const viewGroups = [
-  ['founder', 'Founders', 'var(--ng-role-founder)'],
-  ['mentor', 'Mentors', 'var(--ng-role-mentor)'],
-  ['investor', 'Investors', 'var(--ng-role-investor)'],
-  ['general', 'Other members', 'var(--ng-role-general)'],
+  [
+    'founder',
+    'Startup owners',
+    'var(--ng-role-founder)',
+    'General members who own at least one active startup on NexusGhar.',
+  ],
+  ['mentor', 'Mentors', 'var(--ng-role-mentor)', 'People visiting from a mentor account.'],
+  ['investor', 'Investors', 'var(--ng-role-investor)', 'People visiting from an investor account.'],
+  [
+    'general',
+    'General members',
+    'var(--ng-role-general)',
+    'People without an active startup of their own. This includes teammates and people who only manage a company.',
+  ],
 ]
 
 function Traffic({ data, period, source, compact = false }) {
+  const [explained, explain] = useState('')
+  const company = String(source).startsWith('company-')
   const days = dates(period, data.today)
   const chosen = (v) =>
     source === 'profile'
       ? v.kind === 'profile'
-      : v.kind === 'startup' && v.target === Number(source)
+      : company
+        ? v.kind === 'company' && v.target === Number(source.slice(8))
+        : v.kind === 'startup' && v.target === Number(source)
   const rows = data.rows.filter((v) => chosen(v) && v.day >= days[0]),
     total = count(rows)
   const unique = data.visitors.find(chosen)?.[period === 7 ? 'weekly' : 'monthly'] || 0
@@ -68,7 +83,14 @@ function Traffic({ data, period, source, compact = false }) {
         <section className="card trafficChart">
           <div className="trafficStats">
             {[
-              [source === 'profile' ? 'Profile views' : 'Startup views', total],
+              [
+                source === 'profile'
+                  ? 'Profile views'
+                  : company
+                    ? 'Company views'
+                    : 'Startup views',
+                total,
+              ],
               ['Unique visitors', unique],
               ['Views today', values.at(-1)],
             ].map(([title, n]) => (
@@ -80,17 +102,27 @@ function Traffic({ data, period, source, compact = false }) {
           </div>
           <Graph key={period + source} values={values} days={days} />
         </section>
-        <Panel title="Views by role" className="trafficRoles">
-          {viewGroups.map(([key, label, color]) => {
+        <Panel title="Views by audience" className="trafficRoles">
+          {viewGroups.map(([key, label, color, description]) => {
             const n = count(rows.filter((x) => x.viewer_role === key)),
               percent = (100 * n) / (total || 1)
             return (
               <div className="oneRole" key={key}>
                 <div className="row">
-                  {label}
+                  <button
+                    type="button"
+                    className="audienceHelp"
+                    aria-label={'About ' + label}
+                    aria-expanded={explained === key}
+                    onClick={() => explain(explained === key ? '' : key)}
+                  >
+                    {label}
+                    <Info aria-hidden="true" />
+                  </button>
                   <b>{n}</b>
                   <small>{Math.round(percent)}%</small>
                 </div>
+                {explained === key && <p className="audienceNote">{description}</p>}
                 <div>
                   <i style={{ width: percent + '%', background: color }} />
                 </div>
@@ -121,7 +153,9 @@ function Traffic({ data, period, source, compact = false }) {
                     sub={viewGroups
                       .map(([key, label]) => {
                         const n = count(hits.filter((v) => v.viewer_role === key))
-                        return n ? n + ' ' + label.toLowerCase() : ''
+                        return n
+                          ? n + ' ' + (n === 1 ? label.slice(0, -1) : label).toLowerCase()
+                          : ''
                       })
                       .filter(Boolean)
                       .join(' · ')}
@@ -144,22 +178,32 @@ export function Views() {
     [period, set] = useState(30),
     [params, change] = useSearchParams()
   const owned = work.data?.teams.filter((s) => s.owner_id === me.id) || []
-  const source = owned.some((s) => s.id === +params.get('startup'))
-    ? params.get('startup')
-    : 'profile'
+  const employers = useData(me.role === 'general' ? '/companies' : null)
+  const companies = employers.data?.filter((c) => !c.archived) || []
+  const selected = companies.find((c) => c.id === +params.get('company'))
+  const source = selected
+    ? 'company-' + selected.id
+    : owned.some((s) => s.id === +params.get('startup'))
+      ? params.get('startup')
+      : 'profile'
   return (
     <div className="stack portal">
       <Heading
         title="Views"
-        sub={
-          owned.length
-            ? 'See how often people visit your profile or startup pages.'
-            : 'See how often people visit your profile.'
-        }
+        sub={'See how many people visit your pages and which audiences you reach.'}
       >
-        <Link className="btn" to={source === 'profile' ? '/profile' : '/startup/' + source}>
-          <User />
-          {source === 'profile' ? 'View my profile' : 'View startup'}
+        <Link
+          className="btn"
+          to={
+            selected
+              ? '/companies/' + selected.id
+              : source === 'profile'
+                ? '/profile'
+                : '/startup/' + source
+          }
+        >
+          {selected ? <Building2 /> : source === 'profile' ? <User /> : <Rocket />}
+          {selected ? 'View company' : source === 'profile' ? 'View my profile' : 'View startup'}
         </Link>
       </Heading>
       <div className="row between viewing">
@@ -168,15 +212,34 @@ export function Views() {
           <select
             value={source}
             onChange={(e) =>
-              change(e.target.value === 'profile' ? {} : { startup: e.target.value })
+              change(
+                e.target.value.startsWith('company-')
+                  ? { company: e.target.value.slice(8) }
+                  : e.target.value === 'profile'
+                    ? {}
+                    : { startup: e.target.value }
+              )
             }
           >
             <option value="profile">My profile</option>
-            {owned.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
+            {owned.length > 0 && (
+              <optgroup label="My startups">
+                {owned.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {companies.length > 0 && (
+              <optgroup label="My companies">
+                {companies.map((c) => (
+                  <option key={c.id} value={'company-' + c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
         <Period period={period} set={set} />
@@ -356,7 +419,12 @@ function ConnectionsPanel({ title, rows, to, empty, requests = false }) {
               title={advisor ? c.name : c.title || c.name}
               icon={
                 <Emblem
-                  s={{ id: c.startup_id, name: c.name, logo_version: c.logo_version }}
+                  s={{
+                    id: c.startup_id,
+                    name: c.name,
+                    logo_version: c.logo_version,
+                    is_company: c.is_company,
+                  }}
                   size={40}
                 />
               }
@@ -382,6 +450,7 @@ function ConnectionsPanel({ title, rows, to, empty, requests = false }) {
 function FounderDashboard({ traffic, meetings }) {
   const { connections, work, me } = useApp(),
     todos = useData('/todos')
+  const companies = useData('/companies').data?.filter((c) => !c.archived) || []
   const applications = connections.filter((c) => c.sender_id === me.id && c.kind === 'application')
   const invitations = connections.filter(
     (c) => c.recipient_id === me.id && c.kind === 'invitation' && c.status === 'pending'
@@ -414,6 +483,24 @@ function FounderDashboard({ traffic, meetings }) {
       />
       <div className="portalGrid">
         <div className="stack">
+          {companies.length > 0 && (
+            <Panel title="My companies" to="/companies">
+              {companies.map((c) => (
+                <Line
+                  key={c.id}
+                  icon={<Emblem s={c} />}
+                  title={c.name}
+                  sub={
+                    plural(c.open_count, 'open job') +
+                    ' · ' +
+                    plural(c.applicants, 'pending application')
+                  }
+                  to={'/companies/' + c.id}
+                  after={<ChevronRight />}
+                />
+              ))}
+            </Panel>
+          )}
           <MyTeams traffic={traffic} />
           <ConnectionsPanel
             title="Invitations to review"

@@ -140,7 +140,7 @@ function SavedItem({ item: { target, kind } }) {
       {kind === 'person' ? (
         <Name p={value} />
       ) : (
-        <Link to={'/startup/' + value.startup_id}>
+        <Link to={(value.is_company ? '/companies/' : '/startup/') + value.startup_id}>
           {value.title} · {value.name}
         </Link>
       )}

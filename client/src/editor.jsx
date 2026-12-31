@@ -25,7 +25,7 @@ export function Editor() {
   const state = useData(id ? '/startups/' + id : '/my-draft')
   return <Result state={state}>{(data) => <Wizard key={id || 'new'} id={id} data={data} />}</Result>
 }
-function LogoUpload({ file, existing, choose }) {
+export function LogoUpload({ file, existing, choose, label = 'Startup logo' }) {
   const input = useRef()
   const [preview, set] = useState(),
     [error, warn] = useState('')
@@ -64,20 +64,24 @@ function LogoUpload({ file, existing, choose }) {
             }}
           />
         ) : existing ? (
-          <BrandImage path={existing} alt="Current startup logo" fallback={<ImageIcon />} />
+          <BrandImage
+            path={existing}
+            alt={'Current ' + label.toLowerCase()}
+            fallback={<ImageIcon />}
+          />
         ) : (
           <ImageIcon />
         )}
       </div>
       <div>
-        <strong>Startup logo</strong> <small>Optional</small>
+        <strong>{label}</strong> <small>Optional</small>
         <small className="logoHelp">Square JPG, PNG or WebP · Up to 5 MB</small>
         <input
           hidden
           style={{ display: 'none' }}
           type="file"
           ref={input}
-          aria-label="Startup logo"
+          aria-label={label}
           accept="image/jpeg,image/png,image/webp"
           onChange={select}
         />

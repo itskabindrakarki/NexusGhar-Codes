@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "NexusGhar API",
-    "version": "0.4.2"
+    "version": "0.5.0"
   },
   "servers": [
     {
@@ -2261,7 +2261,8 @@
                     "type": "string",
                     "enum": [
                       "profile",
-                      "startup"
+                      "startup",
+                      "company"
                     ]
                   },
                   "target": {
@@ -4513,6 +4514,432 @@
           },
           "409": {
             "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/companies": {
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "GET /companies · general",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "POST /companies · general",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "values",
+                  "logo"
+                ],
+                "properties": {
+                  "values": {
+                    "type": "string",
+                    "description": "JSON matching the application/json schema"
+                  },
+                  "logo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 90
+                  },
+                  "category": {
+                    "default": "Other",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 70
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 900
+                  },
+                  "removeLogo": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "city",
+                  "summary"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{id}": {
+      "patch": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "PATCH /companies/{id} · general",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "values",
+                  "logo"
+                ],
+                "properties": {
+                  "values": {
+                    "type": "string",
+                    "description": "JSON matching the application/json schema"
+                  },
+                  "logo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 90
+                  },
+                  "category": {
+                    "default": "Other",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 70
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 900
+                  },
+                  "removeLogo": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "city",
+                  "summary"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "GET /companies/{id} · member",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/companies/{id}/jobs": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "POST /companies/{id}/jobs · general",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "terms": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1200
+                  },
+                  "location": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 80
+                  }
+                },
+                "required": [
+                  "title",
+                  "terms",
+                  "description",
+                  "location",
+                  "hours"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{id}/archive": {
+      "post": {
+        "tags": [
+          "companies"
+        ],
+        "summary": "POST /companies/{id}/archive · general",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result in data or a file"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Action forbidden"
+          },
+          "404": {
+            "description": "Not available"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "archived": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "archived"
+                ],
+                "additionalProperties": false
+              }
+            }
           }
         }
       }

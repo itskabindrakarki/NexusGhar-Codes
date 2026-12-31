@@ -33,7 +33,7 @@ export function moderationRoutes(r) {
   r('get', '/admin/startups', 'admin', null, (q) =>
     records(
       q,
-      `select s.id,s.name,s.category,s.city,s.stage,s.visibility,s.summary,s.showcase,
+      `select s.id,s.name,s.is_company,s.category,s.city,s.stage,s.visibility,s.summary,s.showcase,
  s.archived,s.removed_at,s.funding,p.name founder,${logoVersion},
  (select count(*)::int from openings o where o.startup_id=s.id and o.open) roles,
  (select count(*)::int from memberships m where m.startup_id=s.id and m.ended_at is null) members,
@@ -41,7 +41,7 @@ export function moderationRoutes(r) {
  from startups s join profiles p on p.id=s.owner_id join accounts a on a.id=p.account_id
  where (not a.suspended or a.staff_suspended or a.legacy_owner is not null)
  and ($1='' or position(lower($1) in lower(concat_ws(' ',s.name,p.name,s.category,s.city)))>0)
- and ($2='all' or ($2='listed' and not s.archived) or ($2='homepage' and s.showcase)
+ and ($2='all' or ($2='company' and s.is_company) or ($2='startup' and not s.is_company) or ($2='listed' and not s.archived) or ($2='homepage' and s.showcase)
  or ($2='archived' and s.archived and s.removed_at is null) or ($2='removed' and s.removed_at is not null))
  order by s.id desc limit $3 offset $4`
     )
@@ -106,8 +106,16 @@ export function moderationRoutes(r) {
         unlist: 'Staff removed the homepage feature',
         closeRoles: 'Staff closed recruitment for this startup',
       }
-      await notify(q, s.owner_id, s.name + ' · ' + messages[action] + '. ' + q.b.reason, '/mine')
-      await record(q, 'startup.' + action, s.name)
+      const message = s.is_company
+        ? messages[action].replace('startup', 'company')
+        : messages[action]
+      await notify(
+        q,
+        s.owner_id,
+        s.name + ' · ' + message + '. ' + q.b.reason,
+        s.is_company ? '/companies' : '/mine'
+      )
+      await record(q, (s.is_company ? 'company.' : 'startup.') + action, s.name)
     }
   )
   r(

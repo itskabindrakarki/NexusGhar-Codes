@@ -1,22 +1,22 @@
 # NexusGhar Nepal · Start with your own accounts
 
-A new installation of version 0.4.2 starts with **zero accounts or posts**. Each person signs up with an email address or a mobile number and a password. There is no preset administrator password.
+A new installation of version 0.5.0 starts with **zero accounts or posts**. Each person signs up with an email address or a mobile number and a password. There is no preset administrator password.
 
 ## Updating an existing installation on Windows
 
 Keep your existing project, private .env file, .local folder, storage folder and PostgreSQL volume together. The original file key unlocks the existing uploads. Take a database backup before migrating any important data. See docs/OPERATIONS.md.
 
 1. Stop the app with **Ctrl+C**. In VS Code, open PowerShell in the existing Git checkout that contains `package.json`. Check `git status` and save your own changes first.
-2. Fetch the update and select the branch that contains this version. Check `package.json` for version `0.4.2`. If you use an extracted copy, keep your original copy safe and transfer only the updated source into a working copy that still has your local settings and storage.
+2. Fetch the update and select the branch that contains this version. Check `package.json` for version `0.5.0`. If you use an extracted copy, keep your original copy safe and transfer only the updated source into a working copy that still has your local settings and storage.
 3. Start Docker Desktop and run the launcher.
 
 ```powershell
 npm.cmd run local
 ```
 
-Version 0.4.2 keeps the shared colors and profile icons. It moves the navigation links closer to the logo and adds a preview to the bell. Select **View more notifications** for the full page. If you have version 0.4.0 or 0.4.1, there is no new database migration. Restart the app to load both the server and client updates.
+Version 0.5.0 puts the post box at the top of Community. It adds employer profiles and paid jobs to the existing general account. The bell still opens a preview. Select **View more notifications** for the full page.
 
-The launcher applies migrations through 007 automatically. Your existing ventures keep their summary, solution and visibility. You can add a logo and customer problem later in **My startups**.
+The launcher applies migrations through 008 automatically. Your existing ventures keep their summary, solution and visibility. You can add a logo and customer problem later in **My startups**.
 
 If you are upgrading from a version with several profiles on one login, the first profile keeps the original login. Additional profiles retain their activity and are held for the owner. Sign in to the original account, open **My account → Recover previous profiles**, choose one, confirm a different unused email or phone with the code and set a new password. Repeat for each extra profile. Existing approved profiles keep their approval. Old pending requests need a new submission with photos.
 
@@ -54,7 +54,7 @@ Use `npm.cmd run local` on later launches. Avoid deleting the database volume or
 2. Enter your name, select **Email** or **Phone**, and create a password with at least 12 characters. Enter a Nepal mobile number as 10 digits beginning with 9, or use an international number with `+` and country code.
 3. Select **Create account**. Open the email verification link within 30 minutes or enter the six-digit phone code within 10 minutes. A code allows five attempts. Wait a minute before requesting a replacement.
 4. Choose **Sign in**, select the same contact method and enter your password. Your account opens in the role you registered. Reusing the same contact cannot add a second role.
-5. Complete your profile. General users can choose **Create startup**. Mentors and investors can request their review from their profile.
+5. Complete your profile. General users can choose **Create startup** or **Add company** under **Create**. Mentors and investors can request their review from their profile.
 
 ### Find the verification message on your own computer
 
@@ -68,17 +68,28 @@ These files are a local testing aid. Anyone with access to them could verify a c
 
 - In a new Community post, use **Post about** to choose a public startup you own. The post appears in **Startup updates** on that venture and follows its audience. You can also select **Share update** there to post directly. Leave the personal option selected for other posts.
 - Click a profile's **followers** or **following** count to open its list. Open **Message** on a member's profile to send one introduction. The recipient can accept or decline. On your own profile **Messages** opens your inbox.
-- In **Messages** search for a person or startup, filter by role or choose **Unread**, **Requests** or **Startups**. Personal messages do not create a team membership or a document grant.
+- In **Messages** search for a person, employer or role, filter by account type or choose **Unread**, **Requests** or **Work**. Personal messages do not create a team membership or a document grant.
 - Choose **Rate mentor** on another member's mentor profile. Give one to five stars and an optional public comment. Open **Mentors** to compare averages and rating counts. Select a score to read the feedback. Mentors see their own results on the dashboard.
 - In **Requests**, **Mentoring requests** or **Deal pipeline**, check **Needs a reply** for incoming requests. A card names the other person, startup and request type. **Sent** shows requests waiting on someone else. Go to **Active** to continue an accepted connection or **History** to find past decisions.
 
-Open **Views** to check your last 7 or 30 days of activity. Your own visits are excluded. Other members appear only as totals by day and role.
+Open **Views** and select your profile, startup or company for the last 7 or 30 days. Select an audience label for its definition. **Startup owners** have at least one active startup. **General members** includes people who joined a team or manage only a company. Mentors and investors appear separately. Visits are counted once per visitor and page per Nepal calendar day. Your own visits are excluded. Visitor names stay private.
 
-If you are a general user, choose **Create startup** and complete **Basics**, **Goals** and **Visibility**. Use **Basics** to choose an optional JPG, PNG or WebP logo up to 5 MB. Under **Goals**, describe the customer's problem and how you solve it. Private listings protect both sections. **Save draft** keeps one private draft for your profile, including its logo. Open **Create startup** again to continue.
+## Hire for an established company
+
+1. Sign in with your general account and select **Create → Add company**. On very small phones, look for the **+** button.
+2. Fill in the company name, industry, city or district and a short description. Upload an optional logo and select **Add company**.
+3. Select **Post a job**. Enter the job title, salary or range in NPR, location, weekly hours and responsibilities. Choose **Publish job**. Anyone looking for work can find eligible listings under **Opportunities → Paid jobs**.
+4. Open **My companies → Applications**. You can shortlist applicants and choose **Start conversation** to interview them. Opening a chat leaves the job open and grants no workspace access. Close the job when you finish hiring.
+
+To reuse the same profile later, choose **Opportunities → Post a job or role** and select your company. You can also select an eligible startup there.
+
+## Create a startup
+
+If you are a general user, choose **Create → Create startup** and complete **Basics**, **Goals** and **Visibility**. Use **Basics** to choose an optional JPG, PNG or WebP logo up to 5 MB. Under **Goals**, describe the customer's problem and how you solve it. Private listings protect both sections. **Save draft** keeps one private draft for your profile, including its logo. Open **Create startup** again to continue.
 
 Choose **Workspace** to see your assignments across teams. Open a startup to see its task board, milestones, resources, updates and team. Completing an assigned task in **My schedule** also updates that task in the team workspace.
 
-Only general users have **Create startup**. They manage their own ventures and published roles under **Startup tools**. Mentors and investors can browse and save eligible roles. **Mentoring requests** and **Deal pipeline** stay in the respective personal menus. When a new mentor or investor is still waiting for approval, the sidebar shows **Review status**.
+Only general users have the **Create** menu. They manage their own ventures and companies under **Work & hiring**. Mentors and investors can browse and save eligible roles. **Mentoring requests** and **Deal pipeline** stay in the respective personal menus. When a new mentor or investor is still waiting for approval, the sidebar shows **Review status**.
 
 ## Update a profile
 

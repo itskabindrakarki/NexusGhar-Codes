@@ -1491,78 +1491,12 @@ i.orange {
 }
 
 /* Community */
-.appView .welcome {
-  min-height: 162px;
-  padding: 22px 29px;
-  background-color: #02243c;
-  background-image:
-    linear-gradient(90deg, #021f37 0%, #021f37f7 24%, #021f3799 40%, #021f3700 65%),
-    url('/img/nepal.webp');
-  background-size:
-    100% 100%,
-    74% auto;
-  background-position:
-    center,
-    right 22%;
-  gap: 5px;
-  justify-content: center;
-}
-.appView .welcome h1 {
-  font-size: clamp(1.65rem, 2.25vw, 2.05rem);
-}
-.appView .welcome > span {
-  color: #e0eef5;
-  font-size: 1rem;
-}
-.appView .welcome .btn {
-  padding: 8px 14px;
-  min-height: 38px;
-}
-.appView .welcome .btn svg {
-  width: 17px;
-  height: 17px;
-}
-.appView .welcome .row {
-  margin-top: 10px;
-}
 .appView .feed > .stack {
   gap: 18px;
 }
-.feed .prompt {
-  padding: 15px 19px;
-  min-height: 72px;
-  font-size: 0.94rem;
-}
-.feed .prompt .avatar,
 .miniPerson .avatar {
   width: 39px;
   height: 39px;
-}
-.feed .prompt b {
-  padding: 8px 14px;
-}
-.feed .prompt svg {
-  width: 16px;
-}
-.feedLabel h2 {
-  font-size: 1.24rem;
-}
-.feedLabel {
-  gap: 5px;
-  margin-bottom: -6px;
-}
-.feedLabel svg {
-  margin-left: auto;
-  width: 15px;
-  color: var(--muted);
-}
-.feedLabel select {
-  border: none;
-  background-color: transparent;
-  font-size: 0.87rem;
-  min-height: auto;
-  padding: 4px 0;
-  color: var(--muted);
 }
 .appView .storyCard {
   gap: 14px;
@@ -1762,12 +1696,6 @@ i.orange {
   padding: 15px 0;
 }
 @media (max-width: 1150px) {
-  .appView .welcome {
-    background-size:
-      100% 100%,
-      auto 112%;
-    padding: 20px 25px;
-  }
   .scheduleGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1776,40 +1704,14 @@ i.orange {
   }
 }
 @media (max-width: 740px) {
-  .appView .welcome {
-    padding: 19px 17px;
-    min-height: 154px;
-    background-position:
-      center,
-      48% center;
-    background-image:
-      linear-gradient(90deg, #021f37f5 0%, #021f37cd 40%, #021f3715 100%), url('/img/nepal.webp');
-  }
-  .appView .welcome > span {
-    font-size: 0.88rem;
-  }
   .appView .storyCard {
     padding: 16px 15px 10px;
   }
   .storyCard > .row:first-child {
-    gap: 4px;
-    flex-wrap: wrap;
+    gap: 5px;
   }
   .storyCard .postActions {
     gap: 5px;
-  }
-  .feed .prompt {
-    padding: 11px 13px;
-    font-size: 0.88rem;
-    min-height: 63px;
-    gap: 10px;
-  }
-  .feed .prompt b {
-    padding: 8px 11px;
-  }
-  .appView .welcome .btn {
-    font-size: 0.82rem;
-    padding: 8px 10px;
   }
   .monthGrid {
     gap: 2px;
@@ -2361,15 +2263,15 @@ i.orange {
 }
 
 @media (max-width: 359px) {
-  .signedTop .accountRow :is(.primary, .draftBtn) span {
+  .signedTop .accountRow :is(.createTrigger, .draftBtn) span {
     display: none;
   }
-  .signedTop .accountRow :is(.primary, .draftBtn) {
+  .signedTop .accountRow :is(.createTrigger, .draftBtn) {
     padding: 0;
     width: 36px;
     height: 36px;
   }
-  .signedTop .accountRow :is(.primary, .draftBtn) svg {
+  .signedTop .accountRow :is(.createTrigger, .draftBtn) svg {
     display: block;
   }
 }

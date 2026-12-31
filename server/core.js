@@ -54,7 +54,7 @@ export async function current(q, req) {
 }
 export const spec = {
   openapi: '3.1.0',
-  info: { title: 'NexusGhar API', version: '0.4.2' },
+  info: { title: 'NexusGhar API', version: '0.5.0' },
   servers: [{ url: '/api/v1' }],
   paths: {},
   components: {
@@ -101,7 +101,9 @@ export function endpoints(api) {
         for (const key of ['portrait', ...ids]) schema.properties[key] = binary
         schema.required = ['portrait']
         schema.anyOf = ids.map((key) => ({ required: [key] }))
-      } else if (['/my-draft', '/startups', '/startups/:id'].includes(path)) {
+      } else if (
+        ['/my-draft', '/startups', '/startups/:id', '/companies', '/companies/:id'].includes(path)
+      ) {
         const formats = desc.requestBody.content
         formats['application/json'] = { schema }
         formats['multipart/form-data'] = {

@@ -2,9 +2,11 @@
 
 The included Compose file is for local development. Its services bind to loopback, and its app uses development cookies and email fallback. Prepare a separate staging environment before inviting external users.
 
-## Upgrading to 0.4.2
+## Upgrading to 0.5.0
 
-The notification preview uses new API routes. Deploy the updated server and rebuilt client together. Version 0.4.2 requires no new schema or environment variables over 0.4.0 or 0.4.1.
+Back up PostgreSQL, the original `.env` including `FILE_KEY`, and private upload storage. Keep the Docker volume. Stop any older app instances, run migration 008 and start the updated server and rebuilt client together. The local launcher applies the migration automatically. No new environment variables are required.
+
+Existing records remain startups. Earlier servers cannot distinguish employer records from ventures. If reverting after company creation, restore a compatible backup or roll forward with corrected code. Check an existing startup and draft, then post and close a test job on staging.
 
 ### Upgrading from versions before 0.4.0
 
@@ -42,13 +44,13 @@ Replace the example email with one you control. Run the admin command only when 
 The Dockerfile builds static assets and installs runtime dependencies in a non-root image. In this example `/etc/nexusghar/runtime.env` is a protected file outside the project, `HOST=0.0.0.0` inside the container, `PORT=4100`, and `UPLOAD_DIR=/app/storage`. Use a database address reachable from the container. Container loopback does not reach a database on the host. The example assumes one app host, a named volume and a trusted external HTTPS proxy.
 
 ```sh
-docker build -t nexusghar:0.4.2 .
-docker run --rm --env-file /etc/nexusghar/runtime.env nexusghar:0.4.2 node database/migrate.js
+docker build -t nexusghar:0.5.0 .
+docker run --rm --env-file /etc/nexusghar/runtime.env nexusghar:0.5.0 node database/migrate.js
 docker volume create nexusghar-private
 docker run -d --name nexusghar-pilot --init --restart unless-stopped \
   --env-file /etc/nexusghar/runtime.env \
   -p 127.0.0.1:4100:4100 \
-  -v nexusghar-private:/app/storage nexusghar:0.4.2
+  -v nexusghar-private:/app/storage nexusghar:0.5.0
 docker exec -it nexusghar-pilot npm run admin -- staff@example.org "Pilot administrator"
 curl --fail http://127.0.0.1:4100/ready
 ```

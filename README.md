@@ -1,6 +1,6 @@
-# NexusGhar Nepal · 0.4.2
+# NexusGhar Nepal · 0.5.0
 
-A full-stack pilot for Nepal's startup community. A general member can found a venture, join another team and work with a mentor or investor. Connections, permissions, milestones and messages are persisted in PostgreSQL.
+A full-stack pilot for Nepal's startup community. A general member can found a venture, join another team, work with a mentor or investor, or hire for an established company. Connections, permissions, milestones and messages are persisted in PostgreSQL.
 
 Start with **[NexusGhar_Start_Here.md](NexusGhar_Start_Here.md)**. If you already have Node 24, npm and Docker Compose v2, open this folder in a terminal and run `npm run local`. The local app runs at [http://localhost:5173](http://localhost:5173). This project is separate from the original hosted prototype.
 
@@ -14,17 +14,27 @@ The shared colors live in [NexusGhar-Colors.css](client/src/NexusGhar-Colors.css
 
 General users and approved specialists land on Community. Discover startups, opportunities, mentors and investors from the top bar. Use the left panel for your dashboard, views, conversations and schedule. General users can save a private startup draft, review assignments across teams and open each team's workspace. The staff overview plots account growth and the distribution of member roles. The app starts with empty charts and fills them from real activity.
 
+Community opens with the post box. Use **Photo**, **Idea**, **Question** or **Post** to begin. Switch between **Latest** and **Following** to choose which updates to read.
+
 Open the bell to preview the five most recent notifications. Choose **View more notifications** for the full history, including an unread view. Opening the preview leaves all read states unchanged.
 
 Open **My account → My profile** to change a portrait, professional details, work or session preferences and optional links. The top navigation inside a profile opens Overview, Ideas, Posts, Startups and Photos. Verification evidence stays private. The member profile does not publish an email address or a history of private connections.
 
-Back up your database, `.env` and `storage` before upgrading. The launcher applies migrations through 007. For an existing multi-profile account the earliest profile keeps its contact. Other profiles can be recovered with new contacts from **My account**. See the [start guide](NexusGhar_Start_Here.md) before upgrading.
+Back up your database, `.env` and `storage` before upgrading. The launcher applies migrations through 008. Existing ventures remain startups. For an existing multi-profile account the earliest profile keeps its contact. Other profiles can be recovered with new contacts from **My account**. See the [start guide](NexusGhar_Start_Here.md) before upgrading.
+
+## Startups and companies
+
+General members use the **Create** menu in the top bar. Choose **Create startup** for a venture with a team workspace, mentoring or fundraising. Choose **Add company** for an established employer. Enter a company name, industry, city and brief description. A logo is optional. Select **Post a job** to list paid work in **Opportunities**. A company needs no pitch or separate login.
+
+Use **My companies** to review applications. **Start conversation** opens a chat. The employer can interview several candidates and close the listing when hiring is complete. Startup team applications still add the accepted member to the workspace.
+
+In **Views**, select your profile, a startup or a company. Click any audience label for a definition. Startup owners have an active startup. A person who manages only a company is counted under General members. Mentors and investors have their own totals.
 
 ## Startup pages and requests
 
-Add a logo in **Create startup → Basics**. Open a listing to see the summary, optional customer problem, solution and open roles. Founders choose who can see confidential details. The Mentors directory shows each mentor's rating and review count. A member's verification badge applies to that person alone.
+Add a logo in **Create → Create startup → Basics**. Open a listing to see the summary, optional customer problem, solution and open roles. Founders choose who can see confidential details. The Mentors directory shows each mentor's rating and review count. A member's verification badge applies to that person alone.
 
-The request inbox separates **Needs a reply**, **Sent**, **Active** and **History**. Personal introductions remain in **Messages**. Staff can review accounts and startup listings under **Admin console**. Deleting a listing hides it and revokes access. Only staff can return it to the founder's archive.
+The request inbox separates **Needs a reply**, **Sent**, **Active** and **History**. Personal introductions remain in **Messages**. Staff can review accounts in the Admin console and both kinds of listing under **Business listings**. Deleting a listing hides it and revokes access. Only staff can return it to the owner's archive.
 
 ## First account
 

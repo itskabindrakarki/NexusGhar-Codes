@@ -84,7 +84,13 @@ const subtitles = {
 function RequestRow({ c, tab, move, rate }) {
   const { me } = useApp()
   const incoming = me.id === c.recipient_id,
-    [Icon, label, explanation] = kinds[c.kind]
+    [Icon, label, explanation] = c.is_company
+      ? [
+          BriefcaseBusiness,
+          'Job application',
+          'Open a private chat to discuss this job. No hiring decision is recorded.',
+        ]
+      : kinds[c.kind]
   const waiting = ['pending', 'shortlisted'].includes(c.status)
   const status =
     c.status === 'pending'
@@ -94,12 +100,17 @@ function RequestRow({ c, tab, move, rate }) {
       : c.status === 'accepted'
         ? 'Active'
         : c.status
-  const accept = c.kind === 'access' ? 'Grant access' : 'Accept'
+  const accept = c.is_company
+    ? 'Start conversation'
+    : c.kind === 'access'
+      ? 'Grant access'
+      : 'Accept'
   const change = (value, text, style = '') => {
     const confirm = {
       accepted: explanation + ' Continue?',
-      closed:
-        c.kind === 'access'
+      closed: c.is_company
+        ? 'Close this hiring conversation?'
+        : c.kind === 'access'
           ? 'End access to this solution?'
           : 'Close this conversation and any shared file access? Team membership is managed in Workspace.',
       completed: 'Complete this mentorship and close the conversation?',
@@ -115,7 +126,11 @@ function RequestRow({ c, tab, move, rate }) {
         confirm={confirm}
         message={
           {
-            accepted: c.kind === 'access' ? 'Access granted' : 'Request accepted',
+            accepted: c.is_company
+              ? 'Conversation started'
+              : c.kind === 'access'
+                ? 'Access granted'
+                : 'Request accepted',
             closed: 'Connection closed',
             completed: 'Mentorship completed',
             shortlisted: 'Applicant shortlisted',
@@ -149,11 +164,18 @@ function RequestRow({ c, tab, move, rate }) {
             <b>{c.other_name}</b>
             <small>
               {incoming ? 'From' : 'To'} ·{' '}
-              {c.other_id === c.owner_id ? 'Founder' : roles[c.other_role]}
+              {c.other_id === c.owner_id
+                ? c.is_company
+                  ? 'Employer'
+                  : 'Founder'
+                : roles[c.other_role]}
             </small>
           </span>
         </Link>
-        <Link to={'/startup/' + c.startup_id} className="requestVenture">
+        <Link
+          to={(c.is_company ? '/companies/' : '/startup/') + c.startup_id}
+          className="requestVenture"
+        >
           <span>
             <b>{c.name}</b>
             <small>{[c.title, c.pay].filter(Boolean).join(' · ') || 'View startup'}</small>
@@ -250,8 +272,8 @@ export function Requests() {
   }
   const context = [
     params.get('dir'),
-    kinds[params.get('type')]?.[1],
-    params.get('startup') && (result.data?.items[0]?.name || 'Selected startup'),
+    params.get('type') === 'application' ? 'Applications' : kinds[params.get('type')]?.[1],
+    params.get('startup') && (result.data?.items[0]?.name || 'Selected listing'),
   ].filter(Boolean)
   return (
     <div className="requestPage stack">
@@ -288,6 +310,10 @@ export function Requests() {
                       <button className="primary" onClick={() => move('review')}>
                         Review new requests
                       </button>
+                    ) : params.get('type') === 'application' ? (
+                      <Link className="btn" to="/opportunities">
+                        Browse opportunities <ChevronRight />
+                      </Link>
                     ) : (
                       <Link className="btn" to="/startups">
                         Explore startups <ChevronRight />

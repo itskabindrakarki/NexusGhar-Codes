@@ -5,7 +5,14 @@ export const visible = `(s.removed_at is null and (s.owner_id=$1 or exists(selec
  ((s.visibility<>'invite' and $2=any(s.audience) and ($2<>'investor' or s.funding and exists(select from directory d where d.id=s.owner_id and d.approved))) or
  exists(select from connections c where c.startup_id=s.id and $1 in (c.sender_id,c.recipient_id) and c.status in ('pending','shortlisted','accepted'))))))`
 export const viewer = (q) => [q.uid, q.me.role, q.me.account_id]
+// Listing-level access covers shared logos, hiring and analytics. Venture-only
+// tools always go through project(), including for the listing owner.
 export async function project(q, sid, permission = 'read') {
+  const s = await listing(q, sid, permission)
+  need(!s.is_company, 404, 'Startup unavailable.')
+  return s
+}
+export async function listing(q, sid, permission = 'read') {
   const s = found(
     await q.one(
       `select s.*,(select version from startup_logos where startup_id=s.id) logo_version,exists(select from memberships where startup_id=s.id and profile_id=$1 and ended_at is null) teammate,
@@ -36,35 +43,37 @@ export async function noConflict(q, sid, account) {
 export async function limit(q, kind) {
   await serialize(q, q.me.account_id)
   const verified = approved(q.me)
-  const max =
-    kind === 'startup'
+  const isListing = kind === 'startup' || kind === 'company'
+  const max = isListing
+    ? verified
+      ? 10
+      : 2
+    : kind === 'investment'
       ? verified
-        ? 10
-        : 2
-      : kind === 'investment'
+        ? 5
+        : 0
+      : kind === 'mentoring'
         ? verified
           ? 5
-          : 0
-        : kind === 'mentoring'
-          ? verified
-            ? 5
-            : 2
-          : verified
-            ? 15
-            : 3
-  const result =
-    kind === 'startup'
-      ? await q.one('select count(*) n from startups where owner_id=$1 and not archived', [q.uid])
-      : await q.one(
-          `select count(*) n from connections where sender_id=$1 and kind=$2 and created_at>now()-$3::interval`,
-          [q.uid, kind, ['investment', 'mentoring'].includes(kind) ? '7 days' : '24 hours']
-        )
+          : 2
+        : verified
+          ? 15
+          : 3
+  const result = isListing
+    ? await q.one(
+        'select count(*) n from startups where owner_id=$1 and not archived and is_company=$2',
+        [q.uid, kind === 'company']
+      )
+    : await q.one(
+        `select count(*) n from connections where sender_id=$1 and kind=$2 and created_at>now()-$3::interval`,
+        [q.uid, kind, ['investment', 'mentoring'].includes(kind) ? '7 days' : '24 hours']
+      )
   need(+result.n < max, 409, 'Account limit reached. Check your verification or try again later.')
 }
 export async function connection(q, cid, lock = false) {
   const c = found(
     await q.one(
-      `select c.*,s.owner_id,s.name,s.archived,s.funding from connections c join startups s on s.id=c.startup_id where c.id=$1 and s.removed_at is null and $2 in (sender_id,recipient_id) ${lock ? 'for update of c' : ''}`,
+      `select c.*,s.owner_id,s.name,s.archived,s.funding,s.is_company from connections c join startups s on s.id=c.startup_id where c.id=$1 and s.removed_at is null and $2 in (sender_id,recipient_id) ${lock ? 'for update of c' : ''}`,
       [cid, q.uid]
     )
   )

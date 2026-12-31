@@ -11,6 +11,7 @@ import { db, pool, env, prod } from './db.js'
 import { endpoints, spec, need } from './core.js'
 import { authRoutes } from './auth.js'
 import { networkRoutes } from './network.js'
+import { companyRoutes } from './companies.js'
 import { startupRoutes } from './startups.js'
 import { teamRoutes } from './teams.js'
 import { workspaceRoutes } from './workspace.js'
@@ -83,6 +84,7 @@ for (const mount of [
   inboxRoutes,
   networkRoutes,
   startupRoutes,
+  companyRoutes,
   teamRoutes,
   workspaceRoutes,
   adminRoutes,

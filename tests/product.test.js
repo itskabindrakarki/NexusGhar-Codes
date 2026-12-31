@@ -1131,3 +1131,144 @@ test('Notification pages, counts and read actions stay private and preserve new 
   for (const bad of ['limit=31', 'filter=other', 'before=-1'])
     await owner('get', feed + '?' + bad, null, 400)
 })
+test('Companies publish paid jobs without a pitch, startup tools or unintended workspace access', async () => {
+  const owner = await person('employer')
+  const member = await person('jobcandidate')
+  const mentor = await person('companymentor', 'mentor')
+  const info = {
+    name: 'Valley Design',
+    city: 'Lalitpur',
+    category: 'Software',
+    summary: 'Product design studio.',
+  }
+  await mentor('post', '/companies', info, 403)
+  await owner('post', '/companies', { ...info, solution: 'This is a job listing' }, 400)
+  await owner('post', '/companies', { ...info, name: '   ' }, 400)
+  const { id } = await owner('post', '/companies', info)
+  const route = '/companies/' + id,
+    venture = '/startups/' + id
+  const work = await owner('get', '/my-work')
+  assert.equal((await owner('get', '/companies'))[0].id, id)
+  assert.deepEqual(await member('get', '/companies'), [])
+  assert.equal(work.teams.length, 0)
+  assert.equal((await owner('get', '/startups?mine=yes')).length, 0)
+  assert.equal((await member('get', '/startups?owner=' + owner.id)).length, 0)
+  await owner('get', venture, undefined, 404)
+  await owner('patch', venture, project, 404)
+  await owner('post', venture + '/archive', { archived: true }, 404)
+  await owner('get', venture + '/workspace', null, 404)
+  await member('patch', route, info, 404)
+  await owner('patch', route, { ...info, city: 'Kathmandu' })
+  assert.equal((await member('get', route)).city, 'Kathmandu')
+  await member('post', '/connections', { kind: 'access', startup: id, note: 'No pitch' }, 400)
+  const job = {
+    title: 'UX researcher',
+    description: 'Lead interviews',
+    terms: 'NPR 60,000 per month',
+    location: 'Remote',
+    hours: 40,
+  }
+  await owner('post', route + '/jobs', { ...job, pay: 'Equity only' }, 400)
+  await owner(
+    'post',
+    venture + '/openings',
+    { ...job, pay: 'Equity only', kind: 'Co-founder' },
+    404
+  )
+  await member('post', route + '/jobs', job, 403)
+  const jobId = (await owner('post', route + '/jobs', job)).id
+  const [item] = await member('get', '/openings?show=paid&one=' + jobId)
+  assert.equal(item.is_company, true)
+  assert.equal(item.pay, 'Paid')
+  assert.equal(item.kind, 'Employee')
+  assert.equal((await member('get', '/openings?show=startup&one=' + jobId)).length, 0)
+  await member('post', '/saved', { kind: 'opening', target: jobId, on: true })
+  const { id: c } = await member('post', '/connections', {
+    kind: 'application',
+    startup: id,
+    opening: jobId,
+    note: 'Research portfolio',
+  })
+  const path = '/connections/' + c
+  await owner('patch', path, { status: 'shortlisted' })
+  assert.equal((await owner('get', '/requests?startup=' + id)).items[0].is_company, true)
+  await owner('patch', path, { status: 'accepted' })
+  await member('post', path + '/messages', { body: 'Happy to interview.' })
+  assert.equal((await member('get', route)).jobs[0].applied, true)
+  assert.equal((await member('get', '/my-work')).teams.length, 0)
+  assert.equal(
+    (await db.one('select count(*)::int n from memberships where startup_id=$1', [id])).n,
+    0
+  )
+  await owner('patch', '/openings/' + jobId, { open: false })
+  assert.equal((await member('get', route)).jobs.length, 0)
+  await owner('post', route + '/archive', { archived: true })
+  await member('get', route, null, 404)
+  await owner('post', route + '/jobs', job, 409)
+  await owner('post', route + '/archive', { archived: false })
+  assert.equal((await owner('get', route)).jobs[0].open, false)
+})
+
+test('Views distinguish company managers from startup owners and exclude self visits', async () => {
+  const company = await person('companyviews')
+  const visitor = await person('ventureviews')
+  const profile = await person('profileviews')
+  const { id } = await company('post', '/companies', {
+    name: 'City School',
+    city: 'Pokhara',
+    summary: 'School',
+  })
+  const v = await visitor('post', '/startups', project)
+  for (const actor of [visitor, company]) {
+    await actor('post', '/visits', { kind: 'profile', target: profile.id })
+    await actor('post', '/visits', { kind: 'company', target: id })
+  }
+  await visitor('post', '/visits', { kind: 'startup', target: id }, 404)
+  assert.deepEqual(
+    (await profile('get', '/views/summary')).rows.map((row) => row.viewer_role).sort(),
+    ['founder', 'general']
+  )
+  const received = await company('get', '/views/summary')
+  assert.deepEqual(received.visitors, [{ kind: 'company', target: id, monthly: 1, weekly: 1 }])
+  assert.equal(received.rows[0].viewer_role, 'founder')
+  await visitor('post', '/startups/' + v.id + '/archive', { archived: true })
+  assert.equal((await company('get', '/views/summary')).rows[0].viewer_role, 'general')
+})
+
+test('Staff can find a company, close jobs and return a removed listing to a private archive', async () => {
+  const staff = await person('hiringstaff'),
+    owner = await person('staffemployer'),
+    visitor = await person('staffcandidate')
+  await db.rows("update profiles set role='admin' where id=$1", [staff.id])
+  const { id } = await owner('post', '/companies', {
+    name: 'DesignWorkshop',
+    city: 'Biratnagar',
+    summary: 'A design studio.',
+  })
+  const page = '/companies/' + id,
+    admin = '/admin/startups/' + id
+  await owner('post', page + '/jobs', {
+    title: 'Designer',
+    terms: 'NPR 60,000 monthly',
+    description: 'Design team lead',
+    location: 'Remote',
+    hours: 40,
+  })
+  const act = (action) => staff('patch', admin, { action, reason: 'Checking the company listing.' })
+  const rows = await staff('get', '/admin/startups?view=company&q=DesignWorkshop')
+  assert.equal(rows.items[0].id, id)
+  assert.equal(rows.items[0].is_company, true)
+  assert.equal(
+    (await staff('get', '/admin/startups?view=startup&q=DesignWorkshop')).items.length,
+    0
+  )
+  await act('closeRoles')
+  assert.equal((await visitor('get', page)).jobs.length, 0)
+  await act('remove')
+  await visitor('get', page, null, 404)
+  await owner('get', page, null, 404)
+  await owner('post', page + '/archive', { archived: false }, 404)
+  await act('restore')
+  assert.equal((await owner('get', page)).archived, true)
+  await visitor('get', page, null, 404)
+})

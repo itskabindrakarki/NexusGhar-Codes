@@ -1,6 +1,12 @@
-# Release checks · 0.4.2
+# Release checks · 0.5.0
 
 Checks were run on Linux using Node 24, npm, native PostgreSQL 17.12, Playwright and headless Chromium. Only fictional records were used. The PostgreSQL process ran outside Docker. Emulated browser widths are different from physical device testing.
+
+## Community, companies and Views
+
+Browser tests exercise the composer shortcuts, feed switcher and Create menu from 320 to 1366 pixels. A general user adds a company with a logo and posts a paid job. A different member opens the listing and applies. The owner reviews the application, starts a conversation, checks the audience and archives the company.
+
+API tests cover paid job terms, ownership checks, startup isolation, staff moderation and the distinction between a company manager and a startup owner. The migration rehearsal checks that an older listing and draft survive migration 008.
 
 ## Navigation and notifications
 
@@ -12,9 +18,9 @@ The browser suite checks primary button colors, hover and focus, profile heading
 
 ## Startup and moderation release
 
-The production build, 27 API and database tests and 20 Chromium scenarios passed. Run **npm run check**, **npm run openapi** and **npm run test:ui** to repeat the build, tests and schema export. Check the exported schema against the committed version.
+Run **npm run check**, **npm run openapi** and **npm run test:ui** to repeat the build, tests and schema export. Check the exported schema against the committed version.
 
-- The migration rehearsal carries a private startup and a saved draft through migration 007. The checks compare the old text, empty logo and new visibility state.
+- The migration rehearsal carries a private startup and a saved draft through migrations 007 and 008. The checks compare the old text, empty logo and new visibility state.
 - Logo tests cover saving a draft, publishing, homepage permission, image replacement and removal. Access checks protect the private problem and solution.
 - Browser checks cover the startup editor, public listing, request tabs and decisions, a mentor's directory score and the staff removal and restore flow. The new cases also check narrow screens.
 - Staff tests cover who can act, the reason for the action, visibility after removal, restoring to archive, revoking sessions and reinstating a member.
@@ -77,8 +83,8 @@ The browser test server creates an isolated schema on the test database. It clea
 
 ## Checks still required
 
-- Docker Engine and its Compose CLI were unavailable. The YAML was parsed. The image, container networking, `npm run local` Docker path and Windows launcher were not run. With Docker installed, start from a new extraction and follow the local or container path in README. Check `docker compose --profile full config --quiet` and `docker compose --profile full up --build -d --wait`.
-- The included GitHub workflow was not submitted to a remote repository. Verify runner availability, permissions, health checks and action versions before using it.
+- Local Linux tests used a native PostgreSQL instance. Check the Windows launcher, Docker networking and local upgrade path on the target machine. With Docker installed, start from a new extraction and follow the local or container path in README. Check `docker compose --profile full config --quiet` and `docker compose --profile full up --build -d --wait`.
+- Check the latest GitHub Actions run for the target commit. It also validates the Compose configuration and builds the Docker image.
 - The test did not perform a public deployment, send production mail, configure DNS or TLS, run external video calls, restore a production backup, collect payments, perform load testing or complete an independent security or accessibility assessment.
 - Check physical phones, screen readers, Safari and Firefox, uploads on a slow connection, network loss and cross-tab switching. Before public access complete the tasks in `OPERATIONS.md`.
 

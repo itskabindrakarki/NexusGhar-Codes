@@ -1,13 +1,14 @@
 import { z } from 'zod'
 import { need, found, id, text, web, notify, audit, serialize } from './core.js'
-import { project, limit, noConflict, connection, live, pagination } from './access.js'
+import { listing, limit, noConflict, connection, live, pagination } from './access.js'
 const pending = ['pending', 'shortlisted'],
   team = ['application', 'invitation']
 async function makeRequest(q) {
   const { kind, target, opening, note, startup } = q.b
-  const s = await project(q, startup),
+  const s = await listing(q, startup),
     owner = s.owner_id === q.uid,
     dest = owner ? target : s.owner_id
+  need(!s.is_company || kind === 'application', 400, 'Company pages accept job applications only.')
   need(
     !s.archived && dest && dest !== q.uid,
     400,
@@ -83,7 +84,7 @@ async function transition(q) {
         : state === 'withdrawn'
     )
   if (state === 'accepted') {
-    const s = await project(q, c.startup_id)
+    const s = await listing(q, c.startup_id)
     need(!s.archived)
     const users = await q.rows('select * from directory where id in($1,$2)', [q.uid, c.other])
     need(users.length === 2)
@@ -91,7 +92,17 @@ async function transition(q) {
     need(partner)
     if (c.kind !== 'access') await noConflict(q, s.id, partner.account_id)
     if (c.kind === 'investment') need(s.funding && users.every((u) => u.approved))
-    if (team.includes(c.kind)) {
+    if (s.is_company) {
+      // A recruiter can speak to multiple candidates without filling the job,
+      // changing anyone's membership or granting access to a workspace.
+      need(c.kind === 'application')
+      found(
+        await q.one('select id from openings where id=$1 and startup_id=$2 and open for share', [
+          c.opening_id,
+          s.id,
+        ])
+      )
+    } else if (team.includes(c.kind)) {
       const o = found(
         await q.one('select * from openings where id=$1 and startup_id=$2 and open for update', [
           c.opening_id,
@@ -128,7 +139,11 @@ async function transition(q) {
     mentoring: 'Mentoring request',
     investment: 'Investor introduction',
   }[c.kind]
-  await notify(q, c.other, `${subject} ${state} · ${c.name}`, '/requests?focus=' + c.id)
+  const notice =
+    c.is_company && state === 'accepted'
+      ? c.name + ' invited you to chat about your application'
+      : `${subject} ${state} · ${c.name}`
+  await notify(q, c.other, notice, '/requests?focus=' + c.id)
   await audit(q, q.uid, 'connection.' + state, c.id)
 }
 export function teamRoutes(r) {
@@ -165,7 +180,7 @@ export function teamRoutes(r) {
     // Compute tab counts independently of the visible page. Use the same
     // audience and direction for both the count and the actual request list.
     const available = `with queue as (
-      select c.*,s.name,s.owner_id,o.title,o.pay,p.name other_name,p.id other_id,p.role other_role,p.avatar_key is not null other_photo,
+      select c.*,s.name,s.is_company,s.owner_id,o.title,o.pay,p.name other_name,p.id other_id,p.role other_role,p.avatar_key is not null other_photo,
       case when c.status in ('pending','shortlisted') then case when c.recipient_id=$1 then 'review' else 'sent' end
         when c.status='accepted' then 'active' else 'history' end as bucket
       from connections c join startups s on s.id=c.startup_id join active_profiles p on p.id=case when c.sender_id=$1 then c.recipient_id else c.sender_id end
@@ -200,7 +215,7 @@ export function teamRoutes(r) {
   })
   r('get', '/connections', 'member', null, (q) =>
     q.rows(
-      `select c.*,s.name,s.owner_id,o.title,(select version from startup_logos where startup_id=s.id) logo_version,p.name other_name,p.id other_id,p.avatar_key is not null other_photo,de.state deal,de.founder_npr,de.investor_npr,
+      `select c.*,s.name,s.is_company,s.owner_id,o.title,(select version from startup_logos where startup_id=s.id) logo_version,p.name other_name,p.id other_id,p.avatar_key is not null other_photo,de.state deal,de.founder_npr,de.investor_npr,
  (select count(*)::int from messages where connection_id=c.id and author_id<>$1 and read_at is null) unread,rev.stars
  from connections c join startups s on s.id=c.startup_id join active_profiles p on p.id=case when c.sender_id=$1 then c.recipient_id else c.sender_id end
  left join openings o on o.id=c.opening_id left join deals de on de.connection_id=c.id left join reviews rev on rev.connection_id=c.id

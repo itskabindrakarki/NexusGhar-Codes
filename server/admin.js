@@ -13,13 +13,13 @@ export function adminRoutes(r) {
       role,count(*)::int total from members group by 1,2 order by 1`),
     companies:
       await q.rows(`select s.id,s.name,s.stage,s.category,s.city,s.visibility,p.name founder,
-      s.created_at from startups s join active_profiles p on p.id=s.owner_id where not s.archived order by s.id desc limit 250`),
+      s.created_at from startups s join active_profiles p on p.id=s.owner_id where not s.is_company and not s.archived order by s.id desc limit 250`),
     users: await q.rows(
       `select p.id,p.role,p.name,p.status,p.city,p.heading,p.evidence,p.review_note,p.expires_at,a.email,a.phone,a.suspended,a.created_at,a.verified_at from profiles p join accounts a on a.id=p.account_id where not a.suspended and p.role<>'admin' order by (p.id=$1) desc,(p.status='pending') desc,p.id desc limit 250`,
       [q.req.query.profile ? id.parse(q.req.query.profile) : 0]
     ),
     counts:
-      await q.one(`select (select count(*) from accounts a where not a.suspended and a.verified_at is not null and exists(select from profiles where account_id=a.id and role<>'admin')) accounts,(select count(*) from startups s join active_profiles p on p.id=s.owner_id where not s.archived) startups,
+      await q.one(`select (select count(*) from accounts a where not a.suspended and a.verified_at is not null and exists(select from profiles where account_id=a.id and role<>'admin')) accounts,(select count(*) from startups s join active_profiles p on p.id=s.owner_id where not s.is_company and not s.archived) startups,
  (select count(*) from active_profiles where status='pending') pending,(select count(*) from reports r join active_profiles ar on ar.id=r.reporter where r.state='open') reports`),
     reports: await q.rows(
       `select r.*,p.body from reports r join active_profiles ar on ar.id=r.reporter left join posts p on p.id=r.post_id order by r.id desc limit 100`

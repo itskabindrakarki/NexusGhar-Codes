@@ -9,6 +9,7 @@ import {
   Navigate,
   useNavigate,
   useLocation,
+  useMatch,
 } from 'react-router-dom'
 import { MotionConfig, motion } from 'framer-motion'
 import {
@@ -30,6 +31,7 @@ import {
   Users,
   Rocket,
   BriefcaseBusiness,
+  Building2,
   GraduationCap,
   TrendingUp,
   PanelsTopLeft,
@@ -53,6 +55,8 @@ import {
 import { Logo, Home, Entry, RecoverRole } from './entry'
 import { Feed, SinglePost } from './social'
 import { People, Projects, Project, Openings, Editor, Workspace, WorkspaceList } from './startups'
+import { useDisclosure } from './useDisclosure'
+import { Companies, CompanyPage, CompanyEditor } from './companies'
 import { Requests, Messages, Schedule } from './connect'
 import { Admin, Saved } from './management'
 import { NotificationBell, Notifications, useNotifications } from './notifications'
@@ -66,6 +70,8 @@ import './members.css'
 import './refinements.css'
 import './NexusGhar-Profile-Colors.css'
 import './notifications.css'
+import './community.css'
+import './companies.css'
 function Account({ close }) {
   const { me, recoverable, logout } = useApp()
   return (
@@ -89,6 +95,50 @@ function Account({ close }) {
     </Modal>
   )
 }
+function CreateMenu() {
+  const { container, trigger, open, setOpen, close } = useDisclosure()
+  return (
+    <div className="createAnchor" ref={container}>
+      <button
+        className="primary createTrigger"
+        type="button"
+        aria-label="Create"
+        aria-expanded={open}
+        aria-controls={open ? 'creation-options' : undefined}
+        ref={trigger}
+        onClick={() => setOpen(!open)}
+      >
+        <Plus aria-hidden="true" />
+        <span>Create</span>
+        <ChevronDown className="createArrow" aria-hidden="true" />
+      </button>
+      {open && (
+        <section className="createMenu" id="creation-options" aria-label="Create options">
+          <Link to="/create" onClick={close} aria-label="Create startup">
+            <span className="createGlyph">
+              <Rocket />
+            </span>
+            <span>
+              <strong>Create startup</strong>
+              <small>Build a team, find mentors or raise funds.</small>
+            </span>
+            <ChevronRight />
+          </Link>
+          <Link to="/companies/new" onClick={close} aria-label="Add company">
+            <span className="createGlyph">
+              <Building2 />
+            </span>
+            <span>
+              <strong>Add company</strong>
+              <small>Introduce your business and post paid jobs.</small>
+            </span>
+            <ChevronRight />
+          </Link>
+        </section>
+      )}
+    </div>
+  )
+}
 function Layout() {
   const { me, ready, requestCount, unread, work, logout, adminState } = useApp(),
     admin = me.role === 'admin',
@@ -96,19 +146,30 @@ function Layout() {
   const [modal, set] = useState(''),
     close = () => set('')
   const location = useLocation()
+  // Share the detail request so a candidate sees Opportunities highlighted
+  // while the employer stays in My companies.
+  const companyId = useMatch('/companies/:id')?.params.id
+  const company = useData(
+    ready && companyId && companyId !== 'new' ? '/companies/' + companyId : null
+  )
   useEffect(() => {
     close()
     window.scrollTo(0, 0)
   }, [location.pathname])
   const navitem = ([url, title, Icon, n]) => (
     <NavLink
-      end={url === '/'}
+      end={url === '/' || url === '/companies'}
       key={url}
       to={url}
       onClick={close}
       className={({ isActive }) => {
-        const parent = url === '/mine' && /^\/(create|edit)(\/|$)/.test(location.pathname)
-        const discovery = url === '/startups' && location.pathname.startsWith('/startup/')
+        const parent =
+          (url === '/mine' && /^\/(create|edit)(\/|$)/.test(location.pathname)) ||
+          (url === '/companies' &&
+            (company.data?.owner || /^\/companies\/(new|\d+\/edit)$/.test(location.pathname)))
+        const discovery =
+          (url === '/startups' && location.pathname.startsWith('/startup/')) ||
+          (url === '/opportunities' && company.data && !company.data.owner)
         return isActive || parent || discovery ? 'active' : undefined
       }}
     >
@@ -147,13 +208,14 @@ function Layout() {
       work.data?.tasks.filter((t) => t.state !== 'done').length,
     ],
     ['/mine', 'My startups', Rocket],
+    ['/companies', 'My companies', Building2],
     ['/members', 'Find members', Users],
   ]
   const accounts = adminState.data?.counts
   const adminPlatform = [
     ['/', 'Overview', LayoutDashboard],
     ['/admin/accounts', 'Accounts', Users],
-    ['/admin/startups', 'Startups', Rocket],
+    ['/admin/startups', 'Business listings', Building2],
   ]
   const adminSafety = [
     ['/admin/reviews', 'Verification queue', ShieldCheck, accounts?.pending],
@@ -226,8 +288,8 @@ function Layout() {
               {personal.map(navitem)}
             </nav>
             {general && (
-              <nav aria-label="Startup tools">
-                <small>Startup tools</small>
+              <nav aria-label="Work and hiring">
+                <small>Work &amp; hiring</small>
                 {tools.map(navitem)}
               </nav>
             )}
@@ -310,11 +372,7 @@ function Layout() {
                   <span>Save draft</span>
                 </button>
               ) : (
-                <Link to="/create" className="primary" aria-label="Create startup">
-                  <Plus />
-                  <span>Create</span>
-                  <span className="desktop">startup</span>
-                </Link>
+                <CreateMenu />
               ))}
             <NotificationBell />
             <button className="plain" aria-label="My account" onClick={() => set('account')}>
@@ -348,6 +406,11 @@ function Layout() {
                     <Route path="/views" element={<Views />} />
                     <Route path="/startups" element={<Projects />} />
                     <Route path="/startup/:id" element={<Project />} />
+                    <Route
+                      path="/companies/new"
+                      element={general ? <CompanyEditor /> : <Navigate to="/" replace />}
+                    />
+                    <Route path="/companies/:id" element={<CompanyPage state={company} />} />
                     <Route path="/opportunities" element={<Openings />} />
                     <Route path="/mentors" element={<People type="mentor" />} />
                     <Route path="/investors" element={<People type="investor" />} />
@@ -358,6 +421,8 @@ function Layout() {
                     {general && (
                       <>
                         <Route path="/mine" element={<Projects mine />} />
+                        <Route path="/companies" element={<Companies />} />
+                        <Route path="/companies/:id/edit" element={<CompanyEditor />} />
                         <Route path="/create" element={<Editor />} />
                         <Route path="/edit/:id" element={<Editor />} />
 
